@@ -156,6 +156,11 @@ public class DlnaPlayingParamsFactory {
 				return null;
 		}
 		if (coverArtUri != null) item.addProperty(new DIDLObject.Property.UPNP.ALBUM_ART_URI(URI.create(coverArtUri)));
+
+		// TODO find somewhere to get these from?
+		// item.addProperty(new DIDLObject.Property.UPNP.ARTIST(new PersonWithRole("artist", "AlbumArtist")));
+		// item.addProperty(new DIDLObject.Property.UPNP.ALBUM("album"));
+
 		final DIDLContent didl = new DIDLContent();
 		didl.addItem(item);
 		try {
