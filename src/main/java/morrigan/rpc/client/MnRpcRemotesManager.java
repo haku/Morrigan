@@ -23,7 +23,6 @@ public class MnRpcRemotesManager extends RpcRemotesManager {
 	private final MediaFactory mediaFactory;
 	private final Config config;
 	private final RpcContentServlet rpcContentServer;
-	private final RpcItemCache itemCache;
 
 	public MnRpcRemotesManager(final Args args, final MediaFactory mediaFactory, final Config config) throws ArgsException, IOException {
 		this(MnRemoteInstances.fromArgs(args), mediaFactory, config, args.isPrintAccessLog());
@@ -34,7 +33,6 @@ public class MnRpcRemotesManager extends RpcRemotesManager {
 		this.mediaFactory = mediaFactory;
 		this.config = config;
 		this.rpcContentServer = new RpcContentServlet(this.rpcClient);
-		this.itemCache = new RpcItemCache();
 	}
 
 	@Override
@@ -46,7 +44,8 @@ public class MnRpcRemotesManager extends RpcRemotesManager {
 				final ListRef ref = ListRef.forRpcNode(ri.getLocalIdentifier(), ListRef.RPC_ROOT_NODE_ID);
 				final MediaStorageLayer storageLayer = this.mediaFactory.getStorageLayerWithNewItemFactory(getMetadataDbPath(ri.getLocalIdentifier()).getAbsolutePath());
 				final MetadataStorage storage = new MetadataStorage(storageLayer);
-				this.mediaFactory.addExternalList(new RpcMediaNodeList(ref, "", ri, this.rpcClient, this.itemCache, this.rpcContentServer, storage));
+				final RpcItemCache itemCache = new RpcItemCache();  // this is per-remote to avoid ID clashes.
+				this.mediaFactory.addExternalList(new RpcMediaNodeList(ref, "", ri, this.rpcClient, itemCache, this.rpcContentServer, storage));
 			}
 		}
 		catch (final DbException e) {
