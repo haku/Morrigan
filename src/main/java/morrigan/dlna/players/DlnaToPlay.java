@@ -2,8 +2,6 @@ package morrigan.dlna.players;
 
 import java.util.concurrent.atomic.AtomicBoolean;
 
-import org.jupnp.util.MimeType;
-
 import morrigan.dlna.players.DlnaPlayingParamsFactory.DlnaPlayingParams;
 import morrigan.player.PlayItem;
 import morrigan.player.PlaybackRecorder;
@@ -27,8 +25,8 @@ class DlnaToPlay {
 		this.playbackRecorder = playbackRecorder;
 	}
 
-	public PlayItem getItem () {
-		return this.item;
+	public DlnaPlayingParams getPlayingParams() {
+		return this.playingParams;
 	}
 
 	public String getId () {
@@ -37,18 +35,6 @@ class DlnaToPlay {
 
 	public String getUri () {
 		return this.playingParams.uri;
-	}
-
-	public MimeType getMimeType () {
-		return this.playingParams.mimeType;
-	}
-
-	public long getFileSize () {
-		return this.playingParams.fileSize;
-	}
-
-	public String getCoverArtUri () {
-		return this.playingParams.coverArtUri;
 	}
 
 	/**
@@ -66,10 +52,6 @@ class DlnaToPlay {
 	private final AtomicBoolean trackStarted = new AtomicBoolean(false);
 	private final AtomicBoolean trackEnded = new AtomicBoolean(false);
 	private volatile long startTime = 0L;
-
-	public boolean isStarted () {
-		return this.trackStarted.get();
-	}
 
 	public void recordStartOfTrack() {
 		if (this.trackStarted.compareAndSet(false, true)) {

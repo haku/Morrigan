@@ -9,6 +9,7 @@ import org.jupnp.model.ModelUtil;
 import org.jupnp.support.contentdirectory.DIDLParser;
 import org.jupnp.support.model.DIDLContent;
 import org.jupnp.support.model.DIDLObject;
+import org.jupnp.support.model.PersonWithRole;
 import org.jupnp.support.model.Res;
 import org.jupnp.support.model.item.AudioItem;
 import org.jupnp.support.model.item.ImageItem;
@@ -18,6 +19,9 @@ import org.jupnp.util.MimeType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import faecommon.media.ArtistInfoGuesser;
+import faecommon.media.ArtistInfoGuesser.ArtistInfo;
+import faecommon.media.ArtistInfoGuesser.Confidence;
 import morrigan.dlna.DlnaException;
 import morrigan.dlna.MediaFormat;
 import morrigan.dlna.content.ContentGroup;
@@ -95,7 +99,16 @@ public class DlnaPlayingParamsFactory {
 			coverArtUri = coverArt != null ? this.mediaServer.uriFor(this.mediaFileLocator.fileId(coverArt)) : null;
 		}
 
-		return new DlnaPlayingParams(id, uri, item.getItem().getTitle(), mimeType, fileSize, coverArtUri, durationSeconds);
+		final ArtistInfo artistInfo;
+		if (item.getItem().getFilepath() != null) {
+			artistInfo = ArtistInfoGuesser.read(new File(item.getItem().getFilepath()));
+		}
+		else {
+			// TODO get it from remote?
+			artistInfo = null;
+		}
+
+		return new DlnaPlayingParams(id, uri, item.getItem().getTitle(), mimeType, fileSize, coverArtUri, durationSeconds, artistInfo);
 	}
 
 	/**
@@ -118,8 +131,17 @@ public class DlnaPlayingParamsFactory {
 		public final long fileSize;
 		public final String coverArtUri;
 		public final int durationSeconds;
+		public final ArtistInfo artistInfo;
 
-		DlnaPlayingParams(final String id, final String uri, final String title, final MimeType mimeType, final long fileSize, final String coverArtUri, final int durationSeconds) {
+		DlnaPlayingParams(
+				final String id,
+				final String uri,
+				final String title,
+				final MimeType mimeType,
+				final long fileSize,
+				final String coverArtUri,
+				final int durationSeconds,
+				final ArtistInfo artistInfo) {
 			this.id = id;
 			this.uri = uri;
 			this.title = title;
@@ -127,39 +149,51 @@ public class DlnaPlayingParamsFactory {
 			this.fileSize = fileSize;
 			this.coverArtUri = coverArtUri;
 			this.durationSeconds = durationSeconds;
+			this.artistInfo = artistInfo;
 		}
 
 		public String asMetadata() {
-			return metadataFor(this.id, this.uri, this.title, this.mimeType, this.fileSize, this.coverArtUri, this.durationSeconds);
+			return metadataFor(this.id, this.uri, this.title, this.mimeType, this.fileSize, this.coverArtUri, this.durationSeconds, this.artistInfo);
 		}
 	}
 
-	// TODO make private.
-	public static String metadataFor(final String id, final String uri, final String title, final MimeType mimeType, final long fileSize, final String coverArtUri, final int durationSeconds) {
+	private static String metadataFor(
+			final String id,
+			final String uri,
+			final String title,
+			final MimeType mimeType,
+			final long fileSize,
+			final String coverArtUri,
+			final int durationSeconds,
+			final ArtistInfo artistInfo) {
 		if (mimeType == null) return null;
 		if (uri == null) throw new IllegalArgumentException("Missing URI.");
+
+		final ArtistInfo okInfo = artistInfo != null && artistInfo.hasConfidence(Confidence.OK) ? artistInfo : null;
+		final String useTitle = okInfo != null ? okInfo.getTitle() : title;
 
 		final Res res = new Res(mimeType, Long.valueOf(fileSize), uri);
 		if (durationSeconds > 0) res.setDuration(ModelUtil.toTimeString(durationSeconds));
 		final Item item;
 		switch (ContentGroup.fromMimeType(mimeType)) {
 			case VIDEO:
-				item = new VideoItem(id, "", title, "", res);
+				item = new VideoItem(id, "", useTitle, "", res);
 				break;
 			case IMAGE:
-				item = new ImageItem(id, "", title, "", res);
+				item = new ImageItem(id, "", useTitle, "", res);
 				break;
 			case AUDIO:
-				item = new AudioItem(id, "", title, "", res);
+				item = new AudioItem(id, "", useTitle, "", res);
 				break;
 			default:
 				return null;
 		}
 		if (coverArtUri != null) item.addProperty(new DIDLObject.Property.UPNP.ALBUM_ART_URI(URI.create(coverArtUri)));
 
-		// TODO find somewhere to get these from?
-		// item.addProperty(new DIDLObject.Property.UPNP.ARTIST(new PersonWithRole("artist", "AlbumArtist")));
-		// item.addProperty(new DIDLObject.Property.UPNP.ALBUM("album"));
+		if (okInfo != null) {
+			if (okInfo.getArtist() != null) item.addProperty(new DIDLObject.Property.UPNP.ARTIST(new PersonWithRole(okInfo.getArtist(), "AlbumArtist")));
+			if (okInfo.getAlbum() != null) item.addProperty(new DIDLObject.Property.UPNP.ALBUM(okInfo.getAlbum()));
+		}
 
 		final DIDLContent didl = new DIDLContent();
 		didl.addItem(item);

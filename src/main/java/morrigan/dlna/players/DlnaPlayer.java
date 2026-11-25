@@ -56,7 +56,7 @@ public class DlnaPlayer extends AbstractDlnaPlayer {
 		setCurrentItem(item);
 		setCurrentPlayingParams(playingParams);
 
-		this.avTransport.setUri(playingParams.id, playingParams.uri, playingParams.title, playingParams.mimeType, playingParams.fileSize, playingParams.coverArtUri, playingParams.durationSeconds);
+		this.avTransport.setUri(playingParams);
 		this.avTransport.play();
 
 		startWatcher(playingParams.uri, item);

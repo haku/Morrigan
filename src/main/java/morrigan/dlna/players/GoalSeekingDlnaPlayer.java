@@ -373,13 +373,7 @@ public class GoalSeekingDlnaPlayer extends AbstractDlnaPlayer {
 			}
 
 			LOG.info("{}: Loading: {}", getId(), goToPlay);
-			this.avTransport.setUri(
-					goToPlay.getId(),
-					goToPlay.getUri(),
-					goToPlay.getItem().getItem().getTitle(),
-					goToPlay.getMimeType(), goToPlay.getFileSize(),
-					goToPlay.getCoverArtUri(),
-					goToPlay.getDurationSeconds());
+			this.avTransport.setUri(goToPlay.getPlayingParams());
 			this.avTransport.play();
 			LOG.debug("{}: Loaded: {}.", getId(), goToPlay.getId());
 			scheduleRestorePosition(this.lastObservedPositionSeconds.get());

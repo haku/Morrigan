@@ -22,10 +22,10 @@ import org.jupnp.support.model.MediaInfo;
 import org.jupnp.support.model.PositionInfo;
 import org.jupnp.support.model.TransportAction;
 import org.jupnp.support.model.TransportInfo;
-import org.jupnp.util.MimeType;
 
 import morrigan.dlna.DlnaException;
 import morrigan.dlna.DlnaResponseException;
+import morrigan.dlna.players.DlnaPlayingParamsFactory.DlnaPlayingParams;
 
 public class AvTransportActions extends AbstractActions {
 
@@ -33,17 +33,17 @@ public class AvTransportActions extends AbstractActions {
 		super(controlPoint, avTransportSvc);
 	}
 
-	public void setUri (final String id, final String uri, final String title, final MimeType mimeType, final long fileSize, final String coverArtUri, final int durationSeconds) throws DlnaException {
-		final String metadata = DlnaPlayingParamsFactory.metadataFor(id, uri, title, mimeType, fileSize, coverArtUri, durationSeconds);
+	public void setUri (final DlnaPlayingParams dlnaPlayingParams) throws DlnaException {
+		final String metadata = dlnaPlayingParams.asMetadata();
 		final AtomicReference<Failure> err = new AtomicReference<>();
 		// SetAVTransportURI() defaults to instanceId=0.
-		final Future<?> f = this.controlPoint.execute(new SetAVTransportURI(this.removeService, uri, metadata) {
+		final Future<?> f = this.controlPoint.execute(new SetAVTransportURI(this.removeService, dlnaPlayingParams.uri, metadata) {
 			@Override
 			public void failure (final ActionInvocation invocation, final UpnpResponse response, final String defaultMsg) {
 				err.set(new Failure("set av transport URI", response, defaultMsg));
 			}
 		});
-		await(f, "set URI '%s' on transport '%s'.", uri, this.removeService);
+		await(f, "set URI '%s' on transport '%s'.", dlnaPlayingParams.uri, this.removeService);
 		if (err.get() != null) throw new DlnaResponseException(err.get().msg(), err.get().getResponse());
 	}
 
