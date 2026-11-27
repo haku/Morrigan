@@ -143,7 +143,14 @@ public abstract class LocalDbUpdateTask<Q extends MediaDb> implements MorriganTa
 
 			if (ret == null) {
 				// Read track tags duration.
-				ret = updateTrackMetadata2(taskEventListener, 20, changedItems);
+				List<MediaItem> toScan = changedItems;
+
+				if ("1".equals(System.getenv("RESCAN_MEDIA_TAGS"))) {
+					toScan = this.itemList.getAllDbEntries();
+					taskEventListener.logMsg(this.itemList.getListName(), "RESCAN_MEDIA_TAGS flag set, rescanning media tags: " + toScan.size());
+				}
+
+				ret = updateTrackMetadata2(taskEventListener, 20, toScan);
 			}
 
 			if (ret == null) {
