@@ -89,6 +89,11 @@ public class UrlItem extends EphemeralItem {
 	}
 
 	@Override
+	public ItemTags readTags() throws MorriganException {
+		return ItemTags.EMPTY;
+	}
+
+	@Override
 	public List<MediaTag> getTags() throws MorriganException {
 		return Collections.emptyList();
 	}

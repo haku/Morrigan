@@ -6,6 +6,7 @@ import java.util.List;
 
 import morrigan.model.exceptions.MorriganException;
 import morrigan.model.media.EphemeralItem;
+import morrigan.model.media.ItemTags;
 import morrigan.model.media.MediaItem;
 import morrigan.model.media.MediaTag;
 
@@ -99,6 +100,11 @@ public class ItemWithFilepath extends EphemeralItem {
 	@Override
 	public int getHeight () {
 		return this.item.getHeight();
+	}
+
+	@Override
+	public ItemTags readTags() throws MorriganException {
+		return this.item.readTags();
 	}
 
 	@Override

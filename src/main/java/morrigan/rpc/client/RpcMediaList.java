@@ -324,6 +324,7 @@ public abstract class RpcMediaList extends EphemeralMediaList {
 
 	@Override
 	public List<MediaTag> getTagsIncludingDeleted(final MediaItem item) throws MorriganException {
+		// MediaToad RPC does not expose deleted tags.
 		return item.getTags();
 	}
 

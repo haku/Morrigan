@@ -10,7 +10,9 @@ import mediatoad.rpc.MediaToadProto.MediaItem;
 import morrigan.dlna.extcd.Metadata;
 import morrigan.model.exceptions.MorriganException;
 import morrigan.model.media.EphemeralItem;
+import morrigan.model.media.ItemTags;
 import morrigan.model.media.MediaTag;
+import morrigan.model.media.internal.ItemTagsImpl;
 
 public class RpcMediaItem extends EphemeralItem {
 
@@ -110,6 +112,12 @@ public class RpcMediaItem extends EphemeralItem {
 	public int getHeight() {
 		// TODO Auto-generated method stub
 		return 0;
+	}
+
+	@Override
+	public ItemTags readTags() throws MorriganException {
+		// MediaToad RPC does not expose deleted tags.
+		return ItemTagsImpl.wrap(this.tags);
 	}
 
 	@Override

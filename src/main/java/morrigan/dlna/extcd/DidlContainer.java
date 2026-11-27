@@ -8,6 +8,7 @@ import org.jupnp.support.model.container.Container;
 
 import morrigan.model.exceptions.MorriganException;
 import morrigan.model.media.EphemeralItem;
+import morrigan.model.media.ItemTags;
 import morrigan.model.media.MediaTag;
 
 public class DidlContainer extends EphemeralItem {
@@ -98,6 +99,11 @@ public class DidlContainer extends EphemeralItem {
 	@Override
 	public int getHeight () {
 		return 0;
+	}
+
+	@Override
+	public ItemTags readTags() throws MorriganException {
+		return ItemTags.EMPTY;
 	}
 
 	@Override

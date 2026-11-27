@@ -175,7 +175,7 @@ public class AudioStreamExtractOrTranscode extends TranscodeProfile {
 		}
 
 		// if filter is used then a transcode to the fallback type will always be needed.
-		if (ConfigTag.AUDIO_FILTER.read(tags) != null) return fallbackType;
+		if (ConfigTag.AUDIO_FILTER.isPresent(tags)) return fallbackType;
 
 		// Others should include the fallback, so don't need to search for the fallback.
 		if (otherTypes.size() > 0) {

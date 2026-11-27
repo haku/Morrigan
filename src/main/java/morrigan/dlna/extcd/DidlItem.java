@@ -15,6 +15,7 @@ import org.slf4j.LoggerFactory;
 import morrigan.dlna.UpnpHelper;
 import morrigan.model.exceptions.MorriganException;
 import morrigan.model.media.EphemeralItem;
+import morrigan.model.media.ItemTags;
 import morrigan.model.media.MediaTag;
 import morrigan.util.StringHelper;
 
@@ -138,6 +139,11 @@ public class DidlItem extends EphemeralItem {
 	@Override
 	public int getHeight () {
 		return this.primaryRes.getResolutionY();
+	}
+
+	@Override
+	public ItemTags readTags() throws MorriganException {
+		return ItemTags.EMPTY;
 	}
 
 	@Override

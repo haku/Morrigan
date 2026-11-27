@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Objects;
 
 import morrigan.model.exceptions.MorriganException;
+import morrigan.model.media.ItemTags;
 import morrigan.model.media.MediaDb;
 import morrigan.model.media.MediaItem;
 import morrigan.model.media.MediaTag;
@@ -220,6 +221,11 @@ public class DefaultMediaItem implements MediaItem {
 	@Override
 	public String getRemoteId() {
 		return null;
+	}
+
+	@Override
+	public ItemTags readTags() throws MorriganException {
+		return this.list.readTags(this);
 	}
 
 	@Override

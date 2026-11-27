@@ -1,7 +1,6 @@
 package morrigan.transcode;
 
 import java.util.Date;
-import java.util.List;
 
 import morrigan.model.media.ItemTags;
 import morrigan.model.media.MediaTag;
@@ -29,35 +28,30 @@ public enum ConfigTag {
 
 	/**
 	 * Note: Will return an object for a deleted tag.
+	 * So that a tag last modified date can be determined.
 	 */
 	public ItemConfigTag read(final ItemTags tags) {
-		final List<MediaTag> matchingTags = tags.startingWith(this.prefix);
-		if (matchingTags.size() < 1) return null;
-
-		// Look for newest undeleted tag.
-		MediaTag newest = null;
-		for (final MediaTag tag : matchingTags) {
-			if (!tag.isDeleted() && tag.isNewerThan(newest)) newest = tag;
-		}
-
-		// If nothing undeleted, how about newest deleted?
-		if (newest == null) {
-			for (final MediaTag tag : matchingTags) {
-				if (tag.isNewerThan(newest)) newest = tag;
-			}
-		}
-
+		final MediaTag newest = tags.newestStartingWith(this.prefix);
+		if (newest == null) return null;
 		return new ItemConfigTag(this, newest);
+	}
+
+	public boolean isPresent(final ItemTags tags) {
+		final ItemConfigTag ict = read(tags);
+		return (ict != null && ict.isPresent());
 	}
 
 	public static boolean isAnyPresent(final ItemTags tags) {
 		for (final ConfigTag ct : ConfigTag.values()) {
-			final ItemConfigTag ict = ct.read(tags);
-			if (ict != null && ict.isPresent()) return true;
+			if (ct.isPresent(tags)) return true;
 		}
 		return false;
 	}
 
+	/**
+	 * When the last config tag changed, including deleting a config tag.
+	 * May return null.
+	 */
 	public static Date newest (final ItemTags tags) {
 		Date newest = null;
 		for (final ConfigTag ct : ConfigTag.values()) {

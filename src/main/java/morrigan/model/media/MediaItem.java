@@ -71,6 +71,7 @@ public interface MediaItem extends AbstractItem, IDbItem {
 	 */
 	String getRemoteId ();
 
+	ItemTags readTags() throws MorriganException;
 	List<MediaTag> getTags() throws MorriganException;
 
 //	- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
