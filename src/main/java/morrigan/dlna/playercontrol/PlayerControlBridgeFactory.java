@@ -1,4 +1,4 @@
-package morrigan.dlna.players;
+package morrigan.dlna.playercontrol;
 
 import java.io.IOException;
 import java.util.concurrent.ScheduledExecutorService;
@@ -25,6 +25,7 @@ import org.slf4j.LoggerFactory;
 
 import morrigan.dlna.SystemId;
 import morrigan.dlna.UpnpHelper;
+import morrigan.dlna.players.DlnaPlayingParamsFactory;
 import morrigan.player.Player;
 
 

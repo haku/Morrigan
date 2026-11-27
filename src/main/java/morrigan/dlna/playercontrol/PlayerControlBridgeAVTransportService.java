@@ -1,4 +1,4 @@
-package morrigan.dlna.players;
+package morrigan.dlna.playercontrol;
 
 import java.io.IOException;
 import java.util.EnumSet;
@@ -25,6 +25,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import morrigan.dlna.DlnaException;
+import morrigan.dlna.players.AbstractDlnaPlayer;
+import morrigan.dlna.players.DlnaPlayingParamsFactory;
 import morrigan.dlna.players.DlnaPlayingParamsFactory.DlnaPlayingParams;
 import morrigan.engines.playback.IPlaybackEngine.PlayState;
 import morrigan.player.PlayItem;
