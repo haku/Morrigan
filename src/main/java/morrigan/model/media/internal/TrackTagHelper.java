@@ -24,6 +24,10 @@ import morrigan.util.StringHelper;
 
 public final class TrackTagHelper {
 
+	public static final String ARTIST_CLS = FieldKey.ARTIST.toString();
+	public static final String ALBUM_CLS = FieldKey.ALBUM.toString();
+	public static final String TITLE_CLS = FieldKey.TITLE.toString();
+
 	/**
 	 * http://www.jthink.net/jaudiotagger/tagmapping.html
 	 */
@@ -70,7 +74,7 @@ public final class TrackTagHelper {
 		for (final FieldKey fieldKey : INTERESTING_TAGS) {
 			if (tag.hasField(fieldKey)) {
 				final List<String> values = tag.getAll(fieldKey);
-				final String value = longest(values);
+				final String value = longestStipped(values);
 				if (StringHelper.notBlank(value)) {
 					itemDb.addTag(mlt, value, MediaTagType.AUTOMATIC, fieldKey.toString());
 				}
@@ -78,10 +82,11 @@ public final class TrackTagHelper {
 		}
 	}
 
-	private static String longest (final List<String> values) {
+	private static String longestStipped(final List<String> values) {
 		String ret = null;
 		for (final String val : values) {
-			if (ret == null || ret.length() < val.length()) ret = val;
+			final String v = val.strip();
+			if (ret == null || ret.length() < v.length()) ret = v;
 		}
 		return ret;
 	}

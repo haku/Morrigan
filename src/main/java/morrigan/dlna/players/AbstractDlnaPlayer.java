@@ -18,6 +18,7 @@ import morrigan.dlna.DlnaException;
 import morrigan.dlna.UpnpHelper;
 import morrigan.dlna.players.DlnaPlayingParamsFactory.DlnaPlayingParams;
 import morrigan.engines.playback.IPlaybackEngine.PlayState;
+import morrigan.model.exceptions.MorriganException;
 import morrigan.model.media.MediaFactory;
 import morrigan.player.AbstractPlayer;
 import morrigan.player.PlayItem;
@@ -120,7 +121,7 @@ public abstract class AbstractDlnaPlayer extends AbstractPlayer {
 	}
 
 	@Override
-	protected void loadAndPlay (final PlayItem item, final long playFromPositionMillis, final boolean startPaused) throws DlnaException, IOException {
+	protected void loadAndPlay (final PlayItem item, final long playFromPositionMillis, final boolean startPaused) throws DlnaException, IOException, MorriganException {
 		final DlnaPlayingParams playingParams = this.dlnaPlayingParamsFactory.make(item);
 
 		long actualPlayFromMillis = playFromPositionMillis;

@@ -29,6 +29,7 @@ import morrigan.dlna.players.AbstractDlnaPlayer;
 import morrigan.dlna.players.DlnaPlayingParamsFactory;
 import morrigan.dlna.players.DlnaPlayingParamsFactory.DlnaPlayingParams;
 import morrigan.engines.playback.IPlaybackEngine.PlayState;
+import morrigan.model.exceptions.MorriganException;
 import morrigan.player.PlayItem;
 import morrigan.player.PlaybackOrder;
 import morrigan.player.Player;
@@ -100,7 +101,7 @@ public class PlayerControlBridgeAVTransportService extends AbstractAVTransportSe
 			final DlnaPlayingParams params = this.dlnaPlayingParamsFactory.make(item);
 			setCurrentMediaInfo(new MediaInfo(params.uri, params.asMetadata()));
 		}
-		catch (final IOException | DlnaException e) {
+		catch (final IOException | DlnaException | MorriganException e) {
 			setCurrentMediaInfo(new MediaInfo());
 			LOG.warn("Failed to generate DLNA matadata for currently playing item: {}", ExceptionHelper.causeTrace(e));
 		}

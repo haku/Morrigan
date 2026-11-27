@@ -19,7 +19,6 @@ import org.jupnp.util.MimeType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import faecommon.media.ArtistInfoGuesser;
 import faecommon.media.ArtistInfoGuesser.ArtistInfo;
 import faecommon.media.ArtistInfoGuesser.Confidence;
 import morrigan.dlna.DlnaException;
@@ -27,6 +26,8 @@ import morrigan.dlna.MediaFormat;
 import morrigan.dlna.content.ContentGroup;
 import morrigan.dlna.content.MediaFileLocator;
 import morrigan.dlna.httpserver.MediaServer;
+import morrigan.media.ArtistInfoProvider;
+import morrigan.model.exceptions.MorriganException;
 import morrigan.player.PlayItem;
 import morrigan.transcode.FfprobeCache;
 import morrigan.util.StringHelper;
@@ -37,13 +38,14 @@ public class DlnaPlayingParamsFactory {
 
 	private final MediaFileLocator mediaFileLocator;
 	private final MediaServer mediaServer;
+	private final ArtistInfoProvider artistInfoProvider = new ArtistInfoProvider();
 
 	public DlnaPlayingParamsFactory(final MediaFileLocator mediaFileLocator, final MediaServer mediaServer) {
 		this.mediaFileLocator = mediaFileLocator;
 		this.mediaServer = mediaServer;
 	}
 
-	public DlnaPlayingParams make(final PlayItem item) throws IOException, DlnaException {
+	public DlnaPlayingParams make(final PlayItem item) throws IOException, DlnaException, MorriganException {
 		final File altFile = item.getAltFile();
 
 		final String id;
@@ -99,14 +101,7 @@ public class DlnaPlayingParamsFactory {
 			coverArtUri = coverArt != null ? this.mediaServer.uriFor(this.mediaFileLocator.fileId(coverArt)) : null;
 		}
 
-		final ArtistInfo artistInfo;
-		if (item.getItem().getFilepath() != null) {
-			artistInfo = ArtistInfoGuesser.read(new File(item.getItem().getFilepath()));
-		}
-		else {
-			// TODO get it from remote?
-			artistInfo = null;
-		}
+		final ArtistInfo artistInfo = this.artistInfoProvider.getInfo(item.getItem());
 
 		return new DlnaPlayingParams(id, uri, item.getItem().getTitle(), mimeType, fileSize, coverArtUri, durationSeconds, artistInfo);
 	}
