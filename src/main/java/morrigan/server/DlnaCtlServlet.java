@@ -2,18 +2,28 @@ package morrigan.server;
 
 import java.io.IOException;
 import java.io.PrintWriter;
+import java.lang.reflect.Field;
 import java.net.InetAddress;
 import java.net.URL;
+import java.time.Instant;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 import javax.servlet.ServletException;
 import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 
+import org.apache.commons.lang3.StringUtils;
 import org.jupnp.UpnpService;
 import org.jupnp.binding.xml.DescriptorBindingException;
 import org.jupnp.binding.xml.DeviceDescriptorBinder;
 import org.jupnp.model.ValidationException;
+import org.jupnp.model.gena.LocalGENASubscription;
+import org.jupnp.model.gena.RemoteGENASubscription;
+import org.jupnp.model.meta.Device;
 import org.jupnp.model.meta.DeviceDetails;
 import org.jupnp.model.meta.RemoteDevice;
 import org.jupnp.model.meta.RemoteDeviceIdentity;
@@ -22,8 +32,14 @@ import org.jupnp.protocol.RetrieveRemoteDescriptors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.google.common.collect.ImmutableTable;
+import com.google.common.collect.ImmutableTable.Builder;
+
 import morrigan.dlna.DlnaService;
+import morrigan.dlna.RegistryImplWithOverrides;
 import morrigan.dlna.players.AbstractDlnaPlayer;
+import morrigan.util.AsciiTable;
+import morrigan.util.StringHelper;
 import morrigan.util.httpclient.HttpClient;
 import morrigan.util.httpclient.HttpResponse;
 import morrigan.util.httpclient.HttpStreamHandlerException;
@@ -45,24 +61,103 @@ public class DlnaCtlServlet extends HttpServlet {
 	protected void doGet(final HttpServletRequest req, final HttpServletResponse resp) throws ServletException, IOException {
 		resp.setContentType("text/plain;charset=utf-8");
 		final PrintWriter w = resp.getWriter();
+		printRemotePlayersTable(w);
+		w.println();
+		printLocalSubscriptionsTable(w);
+		w.println();
+		printRemoteSubscriptionsTable(w);
+	}
 
+	private void printRemotePlayersTable(final PrintWriter w) {
+		final Builder<Integer, String, Object> table = ImmutableTable.builder();
+		int i = 0;
 		for (final AbstractDlnaPlayer p : this.dlnaSvs.getPlayerHolder().getPlayers()) {
+			final Integer row = Integer.valueOf(i++);
 			final RemoteDevice d = p.getRemoteService().getDevice();
 
 			if (d.getIdentity() instanceof RemoteDeviceIdentity) {
 				final RemoteDeviceIdentity rdi = d.getIdentity();
-				w.print(rdi.getDescriptorURL());
-				w.print(" ");
+				table.put(row, "DescriptorURL", String.valueOf(rdi.getDescriptorURL()));
 			}
 
-			w.print(p.getUid());
-			w.print(" ");
+			table.put(row, "UID", p.getUid());
 
 			final DeviceDetails dd = d.getDetails();
-			if (dd.getPresentationURI() != null) w.print(dd.getPresentationURI());
-
-			w.println();
+			if (dd.getPresentationURI() != null) table.put(row, "PresentationURI", String.valueOf(dd.getPresentationURI()));
 		}
+		w.println("Remote Players:");
+		AsciiTable.printTable(table.build(), w);
+	}
+
+	private void printLocalSubscriptionsTable(final PrintWriter w) {
+		final Field lastSentTimestampField;
+		try {
+			lastSentTimestampField = LocalGENASubscription.class.getDeclaredField("lastSentTimestamp");
+			lastSentTimestampField.setAccessible(true);
+		}
+		catch (NoSuchFieldException | SecurityException e) {
+			throw new IllegalStateException(e);
+		}
+
+		final Builder<Integer, String, Object> table = ImmutableTable.builder();
+		int i = 0;
+		for (final LocalGENASubscription sub : ((RegistryImplWithOverrides) this.dlnaSvs.getUpnpService().getRegistry()).getLocalSubscriptions()) {
+			final Integer row = Integer.valueOf(i++);
+			table.put(row, "Sub ID", StringHelper.removeStart(sub.getSubscriptionId(), "uuid:"));
+			table.put(row, "Seq", sub.getCurrentSequence());
+			table.put(row, "ReqDur", sub.getRequestedDurationSeconds());
+			table.put(row, "ActDur", sub.getActualDurationSeconds());
+			table.put(row, "Svc", sub.getService().getServiceId().getId());
+
+			final Device<?, ?, ?> d = sub.getService().getDevice();
+			table.put(row, "Name", deviceName(d));
+			table.put(row, "UDN", d.getIdentity().getUdn().getIdentifierString());
+
+			final List<URL> urls = sub.getCallbackURLs();
+			table.put(row, "Callback URLs", urls == null ? "" : urls.stream().map(u -> u.toString()).collect(Collectors.joining(", ")));
+
+			try {
+				@SuppressWarnings("unchecked")
+				final Map<String, Long> lastSentTimestamp = (Map<String, Long>) lastSentTimestampField.get(sub);
+				final Long lastChanged = lastSentTimestamp.get("LastChange");
+				if (lastChanged != null) table.put(row, "LastChange Sent", DateTimeFormatter.ISO_INSTANT.format(Instant.ofEpochMilli(lastChanged)));
+			}
+			catch (final IllegalAccessException e) {
+				throw new IllegalStateException(e);
+			}
+
+//			table.put(row, "CurrentValues", sub.getCurrentValues());
+		}
+		w.println("Local Subscriptions:");
+		AsciiTable.printTable(table.build(), w);
+	}
+
+	private void printRemoteSubscriptionsTable(final PrintWriter w) {
+		final Builder<Integer, String, Object> table = ImmutableTable.builder();
+		int i = 0;
+		for (final RemoteGENASubscription sub : ((RegistryImplWithOverrides) this.dlnaSvs.getUpnpService().getRegistry()).getRemoteSubscriptions()) {
+			final Integer row = Integer.valueOf(i++);
+			table.put(row, "Sub ID", StringHelper.removeStart(sub.getSubscriptionId(), "uuid:"));
+			table.put(row, "Seq", sub.getCurrentSequence());
+			table.put(row, "ReqDur", sub.getRequestedDurationSeconds());
+			table.put(row, "ActDur", sub.getActualDurationSeconds());
+			table.put(row, "Event URL", sub.getEventSubscriptionURL());
+			table.put(row, "Svc", sub.getService().getServiceId().getId());
+
+			final Device<?, ?, ?> d = sub.getService().getDevice();
+			table.put(row, "Name", deviceName(d));
+			table.put(row, "UDN", d.getIdentity().getUdn().getIdentifierString());
+
+//			table.put(row, "CurrentValues", sub.getCurrentValues());
+		}
+		w.println("Remote Subscriptions:");
+		AsciiTable.printTable(table.build(), w);
+	}
+
+	private static String deviceName(final Device<?, ?, ?> d) {
+		String title = d.getDetails().getFriendlyName();
+		if (StringUtils.isBlank(title)) title = d.getDisplayString();
+		return title;
 	}
 
 	@Override
