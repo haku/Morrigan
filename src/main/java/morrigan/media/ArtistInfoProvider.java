@@ -99,7 +99,7 @@ public class ArtistInfoProvider {
 		}
 
 		// maybe an "artist - title" tag?
-		if (artist == null && title == null) {
+		if ((artist == null && title == null) || confidence == null || confidence.isWorseThan(Confidence.OK)) {
 			for (final MediaTag t : tags.tags()) {
 				final Matcher m = ARTIST_TITLE_PATTERN.matcher(t.getTag());
 				if (m.matches()) {

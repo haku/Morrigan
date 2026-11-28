@@ -71,6 +71,7 @@ public class ArtistInfoProviderTest {
 
 			// if there is a tag that is "Something - Something else" it is likely artist and title.
 			{ARTIST_TITLE, "some.dir.of.suff/some.file.ext", List.of(tag("Artist - Title"))},
+			{ARTIST_TITLE, "some.dir.of.suff/Something - Else.ext", List.of(tag("Artist - Title"))},
 		});
 	}
 
