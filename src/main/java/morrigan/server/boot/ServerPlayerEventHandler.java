@@ -1,8 +1,9 @@
 package morrigan.server.boot;
 
 import java.util.concurrent.atomic.AtomicReference;
-import java.util.logging.Level;
-import java.util.logging.Logger;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import morrigan.engines.playback.IPlaybackEngine.PlayState;
 import morrigan.player.PlayItem;
@@ -13,12 +14,10 @@ import morrigan.transcode.Transcode;
 
 class ServerPlayerEventHandler implements PlayerEventListener {
 
-	private static final Logger logger = Logger.getLogger(ServerPlayerEventHandler.class.getName());
+	private static final Logger LOG = LoggerFactory.getLogger(ServerPlayerEventHandler.class);
 
 	private final ServerPlayerContainer playerContainer;
-
 	private final AtomicReference<PlayState> prevPlayState = new AtomicReference<>();
-
 
 	public ServerPlayerEventHandler (final ServerPlayerContainer playerContainer) {
 		if (playerContainer == null) throw new IllegalArgumentException();
@@ -44,16 +43,15 @@ class ServerPlayerEventHandler implements PlayerEventListener {
 		PlayItem i = item;
 		if (i == null && player != null) i = player.getCurrentItem();
 
-		if (ps != this.prevPlayState.get()) {
-			this.prevPlayState.set(ps);
-
+		final PlayState oldPs = this.prevPlayState.getAndSet(ps);
+		if (ps != oldPs) {
 			String msg = playerName + ": ";
 			if (ps != null) msg += ps;
 			if (i != null) {
 				msg += " " + i.getTitle();
 			}
 
-			logger.log(Level.INFO, msg);
+			LOG.info(msg);
 		}
 	}
 
@@ -94,7 +92,7 @@ class ServerPlayerEventHandler implements PlayerEventListener {
 	@Override
 	public void onException (final Exception e) {
 		// TODO propagate to the UI!
-		logger.log(Level.WARNING, "asyncThrowable", e);
+		LOG.warn("asyncThrowable", e);
 	}
 
 }
