@@ -23,13 +23,19 @@ import org.jupnp.UpnpService;
 import org.jupnp.UpnpServiceConfiguration;
 import org.jupnp.UpnpServiceImpl;
 import org.jupnp.model.ValidationException;
+import org.jupnp.model.gena.LocalGENASubscription;
+import org.jupnp.model.message.StreamResponseMessage;
+import org.jupnp.model.message.gena.OutgoingEventRequestMessage;
 import org.jupnp.model.meta.Icon;
 import org.jupnp.model.meta.LocalDevice;
 import org.jupnp.model.resource.IconResource;
 import org.jupnp.model.resource.Resource;
 import org.jupnp.protocol.ProtocolFactory;
+import org.jupnp.protocol.ProtocolFactoryImpl;
+import org.jupnp.protocol.sync.SendingEvent;
 import org.jupnp.registry.Registry;
 import org.jupnp.registry.RegistryListener;
+import org.jupnp.transport.RouterException;
 import org.jupnp.transport.impl.NetworkAddressFactoryImpl;
 import org.jupnp.transport.impl.ServletStreamServerConfigurationImpl;
 import org.jupnp.transport.impl.ServletStreamServerImpl;
@@ -172,8 +178,31 @@ public class DlnaService {
 			super(configuration);
 		}
 
-		void setWatcher(RegistryListener watcher) {
+		void setWatcher(final RegistryListener watcher) {
 			this.watcher = watcher;
+		}
+
+		@Override
+		protected ProtocolFactory createProtocolFactory() {
+			if (!"1".equals(System.getenv("LOG_DLNA_SUBS"))) return super.createProtocolFactory();
+
+			return new ProtocolFactoryImpl(this) {
+				@Override
+				public SendingEvent createSendingEvent(final LocalGENASubscription subscription) {
+					return new SendingEvent(getUpnpService(), subscription) {
+						@Override
+						protected StreamResponseMessage executeSync() throws RouterException {
+							final StreamResponseMessage ret = super.executeSync();
+
+							for (final OutgoingEventRequestMessage msg : this.requestMessages) {
+								LOG.info("sub {} -> {}: {}", this.subscriptionId, msg.getUri(), msg.getBody());
+							}
+
+							return ret;
+						}
+					};
+				}
+			};
 		}
 
 		@Override
