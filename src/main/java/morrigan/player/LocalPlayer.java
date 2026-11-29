@@ -217,7 +217,6 @@ public class LocalPlayer extends AbstractPlayer implements Player {
 				getListeners().onException(new PlaybackException("Don't know what to do.  Playstate=" + playbackState + "."));
 			}
 		} // END synchronized.
-		this.getListeners().playStateChanged(getPlayState(), null);
 	}
 
 	/**
@@ -235,7 +234,6 @@ public class LocalPlayer extends AbstractPlayer implements Player {
 				eng.stopPlaying();
 				eng.unloadFile();
 			}
-			getListeners().playStateChanged(PlayState.STOPPED, null);
 		}
 	}
 
@@ -330,6 +328,8 @@ public class LocalPlayer extends AbstractPlayer implements Player {
 					getListeners().onException(e);
 				}
 			}
+
+			getListeners().playStateChanged(state, null);
 		}
 
 		@Override
