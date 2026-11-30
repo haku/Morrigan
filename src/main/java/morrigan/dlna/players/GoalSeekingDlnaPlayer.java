@@ -548,7 +548,7 @@ public class GoalSeekingDlnaPlayer extends AbstractDlnaPlayer {
 		setCurrentPlayingParams(playingParams);
 		saveState();
 
-		this.eventQueue.add(new DlnaToPlay(item, playingParams, this.playbackRecorder));
+		this.eventQueue.add(new DlnaToPlay(item, playingParams, this.playbackRecorder, playFromPositionMillis > 0L));
 		this.eventQueue.add(startPaused ? PlayState.PAUSED : PlayState.PLAYING);
 		setStateToReportExternally(PlayState.LOADING);
 

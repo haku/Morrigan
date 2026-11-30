@@ -12,8 +12,9 @@ class DlnaToPlay {
 	private final PlayItem item;
 	private final DlnaPlayingParams playingParams;
 	private final PlaybackRecorder playbackRecorder;
+	private final boolean doNotRecordStart;
 
-	public DlnaToPlay (final PlayItem item, final DlnaPlayingParams playingParams, final PlaybackRecorder playbackRecorder) {
+	public DlnaToPlay (final PlayItem item, final DlnaPlayingParams playingParams, final PlaybackRecorder playbackRecorder, final boolean doNotRecordStart) {
 		if (item == null) throw new IllegalArgumentException();
 		if (StringHelper.blank(playingParams.id)) throw new IllegalArgumentException();
 		if (StringHelper.blank(playingParams.uri)) throw new IllegalArgumentException();
@@ -23,6 +24,7 @@ class DlnaToPlay {
 		this.item = item;
 		this.playingParams = playingParams;
 		this.playbackRecorder = playbackRecorder;
+		this.doNotRecordStart = doNotRecordStart;
 	}
 
 	public DlnaPlayingParams getPlayingParams() {
@@ -56,7 +58,9 @@ class DlnaToPlay {
 	public void recordStartOfTrack() {
 		if (this.trackStarted.compareAndSet(false, true)) {
 			this.startTime = System.currentTimeMillis();
-			this.playbackRecorder.recordStarted(this.item);
+
+			// used when restoring player state.  in such a case startTime will be wrong but best we can do here.
+			if (!this.doNotRecordStart) this.playbackRecorder.recordStarted(this.item);
 		}
 	}
 
