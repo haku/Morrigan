@@ -41,6 +41,11 @@ public class UrlItem extends EphemeralItem {
 	}
 
 	@Override
+	public boolean hasStableRemoteLocation() {
+		return true;
+	}
+
+	@Override
 	public String getRemoteLocation() {
 		return this.url;
 	}

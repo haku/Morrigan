@@ -73,6 +73,11 @@ public class ItemWithFilepath extends EphemeralItem {
 	}
 
 	@Override
+	public boolean hasStableRemoteLocation() {
+		return this.item.hasStableRemoteLocation();
+	}
+
+	@Override
 	public String getRemoteLocation () {
 		return this.item.getRemoteLocation();
 	}

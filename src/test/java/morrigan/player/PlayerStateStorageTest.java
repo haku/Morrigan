@@ -16,13 +16,22 @@ import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
+import org.jupnp.support.model.Res;
+import org.jupnp.support.model.item.Item;
 
+import mediatoad.rpc.MediaToadProto;
 import morrigan.config.Config;
+import morrigan.dlna.extcd.ContentDirectoryDb;
+import morrigan.dlna.extcd.DidlItem;
+import morrigan.dlna.extcd.Metadata;
 import morrigan.model.media.ListRef;
 import morrigan.model.media.MediaFactory;
 import morrigan.model.media.MediaItem;
+import morrigan.model.media.MediaItem.MediaType;
 import morrigan.model.media.MediaList;
 import morrigan.model.media.UrlItem;
+import morrigan.rpc.client.RpcMediaItem;
+import morrigan.rpc.client.RpcMediaList;
 import morrigan.transcode.Transcode;
 
 public class PlayerStateStorageTest {
@@ -42,7 +51,7 @@ public class PlayerStateStorageTest {
 	private Player player;
 	private PlayerQueue queue;
 
-
+	// this mix of inputs is a mess that needs cleaning up but it is good enough for now.
 	@Before
 	public void before() throws Exception {
 		this.mediaFactory = mock(MediaFactory.class);
@@ -69,9 +78,29 @@ public class PlayerStateStorageTest {
 
 		final MediaItem mediaItem1 = mock(MediaItem.class);
 		when(mediaItem1.getRemoteId()).thenReturn("some-remote-id");
+		when(mediaItem1.hasRemoteLocation()).thenReturn(true);
+		when(mediaItem1.getRemoteLocation()).thenThrow(UnsupportedOperationException.class);
 		when(mediaItem1.getMd5()).thenReturn(BigInteger.valueOf(0xabcdef123456789L));
 		when(mediaItem1.getTitle()).thenReturn("item1");
 		when(mediaItem1.isPlayable()).thenReturn(true);
+
+		// test with real RpcMediaItem instance.
+		final MediaList rpcMediaList = mock(RpcMediaList.class);
+		when(rpcMediaList.getListRef()).thenReturn(ListRef.forRpcNode("real-rpc-list", "real-rpc-node"));
+		final MediaToadProto.MediaItem rpcItem = MediaToadProto.MediaItem.newBuilder()
+				.setId("real-rpc-id")
+				.setTitle("real rpc item")
+				.build();
+		final MediaItem rpcMediItem = new RpcMediaItem(rpcItem, Metadata.EMPTY);
+
+		// test with real DidlItem instance.
+		final MediaList dlnaMediaList = mock(ContentDirectoryDb.class);
+		when(dlnaMediaList.getListRef()).thenReturn(ListRef.forDlnaNode("real-dlna-list", "real-dlna-node"));
+		final Item item = new Item();
+		item.setTitle("real dlna item");
+		item.setId("real-dlna-id");
+		final Res primaryRes = new Res("type/thing", 12300L, "01:02:03", 123456L, "http://example.com/some/media");
+		final MediaItem dlnaMediItem = new DidlItem(item, primaryRes, MediaType.TRACK, null, Metadata.EMPTY);
 
 		this.player = mock(Player.class);
 		this.queue = new DefaultPlayerQueue();
@@ -87,6 +116,8 @@ public class PlayerStateStorageTest {
 		this.queue.addToQueue(PlayItem.makeReady(this.mediaList1, mediaItem1));
 		this.queue.addToQueue(PlayItem.makeUnresolved(this.listRef1, "un path", "un id", null, "un title"));
 		this.queue.addToQueue(PlayItem.makeReady(null, new UrlItem("https://example.com/path")));
+		this.queue.addToQueue(PlayItem.makeReady(rpcMediaList, rpcMediItem));
+		this.queue.addToQueue(PlayItem.makeReady(dlnaMediaList, dlnaMediItem));
 	}
 
 	@Test
@@ -104,7 +135,9 @@ public class PlayerStateStorageTest {
 				+ "{\"listRef\":\"LOCAL:l\\u003dsome-db\\u0026s\\u003dt%3Dfoo+OR+t%3Dbar\",\"md5\":\"0\",\"title\":\"list0\"},"
 				+ "{\"listRef\":\"RPC:l\\u003dsome-rpc-list\\u0026n\\u003dsome-rpc-node\",\"remoteId\":\"some-remote-id\",\"md5\":\"abcdef123456789\",\"title\":\"item1\"},"
 				+ "{\"listRef\":\"RPC:l\\u003dsome-rpc-list\\u0026n\\u003dsome-rpc-node\",\"filepath\":\"un path\",\"remoteId\":\"un id\",\"md5\":\"0\",\"title\":\"Unresolved: un title\"},"
-				+ "{\"remoteLocation\":\"https://example.com/path\",\"md5\":\"0\",\"title\":\"https://example.com/path\"}"
+				+ "{\"remoteLocation\":\"https://example.com/path\",\"md5\":\"0\",\"title\":\"https://example.com/path\"},"
+				+ "{\"listRef\":\"RPC:l\\u003dreal-rpc-list\\u0026n\\u003dreal-rpc-node\",\"remoteId\":\"real-rpc-id\",\"md5\":\"0\",\"title\":\"real rpc item\"},"
+				+ "{\"listRef\":\"DLNA:l\\u003dreal-dlna-list\\u0026n\\u003dreal-dlna-node\",\"remoteId\":\"real-dlna-id\",\"md5\":\"0\",\"title\":\"real dlna item\"}"
 				+ "]}",
 				FileUtils.readFileToString(f, StandardCharsets.UTF_8));
 
@@ -128,7 +161,11 @@ public class PlayerStateStorageTest {
 		q3.setId(3);
 		final PlayItem q4 = PlayItem.makeReady(null, new UrlItem("https://example.com/path"));
 		q4.setId(4);
-		assertThat(newPlayer.getQueue().getQueueList(), contains(q0, q1, q2, q3, q4));
+		final PlayItem q5 = PlayItem.makeUnresolved(ListRef.forRpcNode("real-rpc-list", "real-rpc-node"), null, "real-rpc-id", null, "real rpc item");
+		q5.setId(5);
+		final PlayItem q6 = PlayItem.makeUnresolved(ListRef.forDlnaNode("real-dlna-list", "real-dlna-node"), null, "real-dlna-id", null, "real dlna item");
+		q6.setId(6);
+		assertThat(newPlayer.getQueue().getQueueList(), contains(q0, q1, q2, q3, q4, q5, q6));
 	}
 
 }

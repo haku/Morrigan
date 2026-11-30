@@ -40,6 +40,7 @@ public interface MediaItem extends AbstractItem, IDbItem {
 	BigInteger getSha1();
 	boolean setSha1(BigInteger sha1);
 
+	// TODO convert to long
 	Date getDateLastModified();
 	boolean setDateLastModified(Date lastModified);
 
@@ -57,6 +58,14 @@ public interface MediaItem extends AbstractItem, IDbItem {
 	boolean hasRemoteLocation();
 	String getRemoteLocation();
 	boolean setRemoteLocation(String remoteLocation);
+
+	/**
+	 * Only true if the value of getRemoteLocation() is something that persistently locates the input media.
+	 * For example, this will be false for DLNA where item ID must be used instead.
+	 */
+	default boolean hasStableRemoteLocation() {
+		return false;
+	}
 
 	/**
 	 * matches MediaList's hasFile() and getByFile().

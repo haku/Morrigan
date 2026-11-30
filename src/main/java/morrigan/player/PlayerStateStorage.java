@@ -149,7 +149,7 @@ public class PlayerStateStorage {
 				listRef != null ? listRef.toUrlForm() : null,
 				i.getFilepath(),
 				i.getRemoteId(),
-				i.getRemoteLocation(),
+				i.getStableRemoteLocation(),
 				md5 != null ? md5.toString(16) : "0",
 				i.getTitle());
 	}

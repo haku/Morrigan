@@ -45,7 +45,7 @@ public abstract class PlayItem {
 
 	public abstract String getFilepath();
 	public abstract String getRemoteId();
-	public abstract String getRemoteLocation();
+	public abstract String getStableRemoteLocation();
 	public abstract BigInteger getMd5();
 	public abstract String getTitle();
 	public abstract String getListTitle();
@@ -128,8 +128,9 @@ public abstract class PlayItem {
 		}
 
 		@Override
-		public String getRemoteLocation() {
+		public String getStableRemoteLocation() {
 			if (this.item == null) return null;
+			if (!this.item.hasStableRemoteLocation()) return null;
 			return this.item.getRemoteLocation();
 		}
 
@@ -294,7 +295,8 @@ public abstract class PlayItem {
 		}
 
 		@Override
-		public String getRemoteLocation() {
+		public String getStableRemoteLocation() {
+			// this is always null because the only item that uses it, UrlItem, can never be unresolved.
 			return null;
 		}
 
