@@ -1,6 +1,7 @@
 package morrigan.server;
 
 import static org.junit.Assert.assertEquals;
+import static org.mockito.Mockito.mock;
 
 import java.math.BigInteger;
 import java.util.Arrays;
@@ -25,6 +26,7 @@ import morrigan.player.PlayerReader;
 import morrigan.player.test.MockPlayerReader;
 import morrigan.tasks.AsyncTasksRegister;
 import morrigan.tasks.AsyncTasksRegisterImpl;
+import morrigan.transcode.TranscodeContext;
 import morrigan.transcode.Transcoder;
 import morrigan.util.DaemonThreadFactory;
 import morrigan.util.IoHelper;
@@ -39,6 +41,7 @@ public class MlistsServletTest {
 	private ExecutorService executor;
 	private AsyncTasksRegister asyncTasksRegister;
 	private AsyncActions asyncActions;
+	private TranscodeContext transcodeContext;
 	private Transcoder transcoder;
 
 	private MlistsServlet undertest;
@@ -55,8 +58,9 @@ public class MlistsServletTest {
 		this.executor = Executors.newCachedThreadPool(new DaemonThreadFactory("test"));
 		this.asyncTasksRegister = new AsyncTasksRegisterImpl(this.executor);
 		this.asyncActions = new AsyncActions(this.asyncTasksRegister, this.mediaFactory);
+		this.transcodeContext = mock(TranscodeContext.class);
 		this.transcoder = new Transcoder("test");
-		this.undertest = new MlistsServlet(this.playerReader, this.mediaFactory, this.asyncActions, this.transcoder, this.config);
+		this.undertest = new MlistsServlet(this.playerReader, this.mediaFactory, this.asyncActions, this.transcodeContext, this.transcoder, this.config);
 
 		this.req = new MockHttpServletRequest();
 		this.resp = new MockHttpServletResponse();

@@ -16,7 +16,6 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import morrigan.config.Config;
 import morrigan.engines.playback.IPlaybackEngine.PlayState;
 import morrigan.model.exceptions.MorriganException;
 import morrigan.model.media.MediaFactory;
@@ -41,7 +40,6 @@ public abstract class AbstractPlayer implements Player {
 	private final PlayerRegister register;
 	private final MediaFactory mediaFactory;
 	private final PlayerStateStorage playerStateStorage;
-	private final Config config;
 
 	private final AtomicBoolean alive = new AtomicBoolean(true);
 	private final List<Runnable> onDisposeListener = new ArrayList<>();
@@ -57,6 +55,7 @@ public abstract class AbstractPlayer implements Player {
 	private final AtomicInteger currentItemDurationSeconds = new AtomicInteger(-1);
 
 	private final AtomicReference<Transcode> transcode = new AtomicReference<>(Transcode.NONE);
+	protected final TranscodeContext transcodeContext;
 	private final Transcoder transcoder;
 
 	private final ScheduledFuture<?> saveStatePeriodicFuture;
@@ -73,14 +72,14 @@ public abstract class AbstractPlayer implements Player {
 			final MediaFactory mediaFactory,
 			final ScheduledExecutorService schEx,
 			final PlayerStateStorage playerStateStorage,
-			final Config config) {
+			final TranscodeContext transcodeContext) {
 		this.id = id;
 		this.name = name;
 		this.register = register;
 		this.mediaFactory = mediaFactory;
 		this.schEx = schEx;
 		this.playerStateStorage = playerStateStorage;
-		this.config = config;
+		this.transcodeContext = transcodeContext;
 		this.playbackRecorder = new PlaybackRecorder(schEx);
 		this.transcoder = new Transcoder(id);
 		this.saveStatePeriodicFuture = this.schEx.scheduleWithFixedDelay(this::saveStatePeriodic, SAVE_STATE_INTERVAL_MINUTES,
@@ -357,7 +356,7 @@ public abstract class AbstractPlayer implements Player {
 
 					AbstractPlayer.this.listeners.currentItemChanged(item);
 
-					final TranscodeProfile tProfile = getTranscode().profileForItem(new TranscodeContext(AbstractPlayer.this.config), item.getList(), item.getItem());
+					final TranscodeProfile tProfile = getTranscode().profileForItem(AbstractPlayer.this.transcodeContext, item.getList(), item.getItem());
 					if (tProfile != null) {
 						AbstractPlayer.this.transcoder.transcodeToFile(tProfile);
 						final File altFile = tProfile.getCacheFileEvenIfItDoesNotExist();  // This should exist because the transcode just ran.

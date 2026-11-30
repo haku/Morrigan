@@ -5,8 +5,6 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
-import morrigan.model.media.ItemTags;
-import morrigan.model.media.MediaItem;
 import morrigan.util.MimeType;
 import morrigan.util.StringHelper;
 
@@ -14,18 +12,17 @@ public class Mp4CompatibleTranscode extends TranscodeProfile {
 
 	private static final MimeType MIME_TYPE = MimeType.MP4;
 
-	protected Mp4CompatibleTranscode (final TranscodeContext context, final MediaItem item, final ItemTags tags,
-			final Transcode transcode) {
-		super(context, item, tags, transcode, MIME_TYPE);
+	protected Mp4CompatibleTranscode (final TranscodeContext context, final TranscodeInput input, final Transcode transcode) {
+		super(context, input, transcode, MIME_TYPE);
 	}
 
-	protected static File cacheFileMp4 (final TranscodeContext context, final MediaItem item, final Transcode transcode) {
-		return cacheFile(context, item, transcode, MIME_TYPE);
+	protected static File cacheFileMp4 (final TranscodeContext context, final TranscodeInput input, final Transcode transcode) {
+		return cacheFile(context, input, transcode, MIME_TYPE);
 	}
 
 	@Override
 	public String[] transcodeCmd (final File outputFile) throws IOException {
-		final String ext = "." + getMimeType().getOutputExt();
+		final String ext = "." + getOutputMimeType().getOutputExt();
 		if (!StringHelper.endsWithIgnoreCase(outputFile.getName(), ext)) {
 			throw new IllegalArgumentException("Output file must end with " + ext + ": " + outputFile.getName());
 		}
@@ -50,9 +47,9 @@ public class Mp4CompatibleTranscode extends TranscodeProfile {
 		}
 
 		cmd.add("-i");
-		cmd.add(getItem().getFile().getAbsolutePath());
+		cmd.add(this.input.getMediaLocation());
 
-		final FfprobeInfo info = this.context.ffprobeCache.inspect(getItem().getFile());
+		final FfprobeInfo info = this.context.ffprobeCache.inspectInput(this.input);
 
 		if (info.getCodecs().contains("h264") && !info.has10BitColour()) {
 			cmd.add("-vcodec");

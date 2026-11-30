@@ -60,7 +60,7 @@ public class TranscodeTask implements MorriganTask {
 				for (final TranscodeProfile profile : profiles) {
 					if (taskEventListener.isCanceled()) break;
 
-					final String topic = profile.getItem().getTitle();
+					final String topic = profile.getInput().getTitle();
 					taskEventListener.subTask(topic);
 					try {
 						this.transcoder.transcodeToFile(profile);

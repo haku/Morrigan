@@ -172,16 +172,18 @@ public class MlistsServlet extends HttpServlet {
 	private final PlayerReader playerListener;
 	private final MediaFactory mediaFactory;
 	private final AsyncActions asyncActions;
+	private final TranscodeContext transcodeContext;
 	private final Transcoder transcoder;
 	private final Config config;
 
 //	- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
 	public MlistsServlet (final PlayerReader playerListener, final MediaFactory mediaFactory,
-			final AsyncActions asyncActions, final Transcoder transcoder, final Config config) {
+			final AsyncActions asyncActions, final TranscodeContext transcodeContext, final Transcoder transcoder, final Config config) {
 		this.playerListener = playerListener;
 		this.mediaFactory = mediaFactory;
 		this.asyncActions = asyncActions;
+		this.transcodeContext = transcodeContext;
 		this.transcoder = transcoder;
 		this.config = config;
 	}
@@ -429,7 +431,7 @@ public class MlistsServlet extends HttpServlet {
 		else if (action.equals(CMD_TRANSCODE)) {
 			final String transcode = StringHelper.trimToNull(req.getParameter(PARAM_TRANSCODE));
 			if (transcode != null) {
-				final TranscodeProfile tProfile = Transcode.parse(transcode).profileForItem(new TranscodeContext(this.config), mmdb, item);
+				final TranscodeProfile tProfile = Transcode.parse(transcode).profileForItem(this.transcodeContext, mmdb, item);
 				this.transcoder.transcodeToFile(tProfile);
 			}
 			else {
@@ -533,10 +535,10 @@ public class MlistsServlet extends HttpServlet {
 
 						final String transcode = StringHelper.trimToNull(req.getParameter(PARAM_TRANSCODE));
 						if (transcode != null) {
-							final TranscodeProfile tProfile = Transcode.parse(transcode).profileForItem(new TranscodeContext(this.config), mmdb, item);
+							final TranscodeProfile tProfile = Transcode.parse(transcode).profileForItem(this.transcodeContext, mmdb, item);
 							final File transcodedFile = tProfile.getCacheFileIfFresh();
 							if (transcodedFile != null) {
-								ServletHelper.returnFile(transcodedFile, tProfile.getMimeType().getMimeType(), null, req.getHeader("Range"), resp);
+								ServletHelper.returnFile(transcodedFile, tProfile.getOutputMimeType().getMimeType(), null, req.getHeader("Range"), resp);
 							}
 							else {
 								ServletHelper.error(resp, HttpServletResponse.SC_BAD_REQUEST, "HTTP error 400 '" + filepath + "' has not been transcoded desu~");
@@ -776,7 +778,7 @@ public class MlistsServlet extends HttpServlet {
 		if (includeItems == IncludeItems.YES) {
 			for (final MediaItem mi : items) {
 				dw.startElement("entry");
-				fillInMediaItem(dw, ml, mi, includeTags, transcode, this.config);
+				fillInMediaItem(dw, ml, mi, includeTags, transcode, this.transcodeContext);
 				dw.endElement("entry");
 			}
 		}
@@ -785,7 +787,7 @@ public class MlistsServlet extends HttpServlet {
 	}
 
 	static void fillInMediaItem (final DataWriter dw, final MediaList ml, final MediaItem mi,
-			final IncludeTags includeTags, final String transcodeStr, final Config config) throws SAXException, MorriganException, IOException {
+			final IncludeTags includeTags, final String transcodeStr, final TranscodeContext transcodeContext) throws SAXException, MorriganException, IOException {
 		String title = mi.getTitle();
 		long fileSize = mi.getFileSize();
 		final BigInteger originalFileMd5 = mi.getMd5();
@@ -798,7 +800,7 @@ public class MlistsServlet extends HttpServlet {
 		if (transcode != Transcode.NONE) {
 			if (mi instanceof MediaItem) {
 				if (tags == null && ml != null) tags = ml.readTags(mi);
-				final TranscodeProfile tProfile = transcode.profileForItem(new TranscodeContext(config), mi, tags);
+				final TranscodeProfile tProfile = transcode.profileForItem(transcodeContext, ml, mi, tags);
 				if (tProfile != null) {
 					title = tProfile.getTranscodedTitle();
 

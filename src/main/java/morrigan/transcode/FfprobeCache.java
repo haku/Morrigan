@@ -16,20 +16,28 @@ public class FfprobeCache {
 	/**
 	 * Will not return null.
 	 */
-	public FfprobeInfo inspect (final File file) throws IOException {
-		final String key = file.getAbsolutePath();
+	public FfprobeInfo inspectInput(final TranscodeInput input) throws IOException {
+		return inspect(input.getMediaLocation(), input.getLastModifiedMillis());
+	}
+
+	public FfprobeInfo inspectFile(final File file) throws IOException {
+		return inspect(file.getAbsolutePath(), file.lastModified());
+	}
+
+	private FfprobeInfo inspect(final String location, final long lastModified) throws IOException {
 		FfprobeInfo info;
 		synchronized (this.cache) {
-			info = this.cache.get(key);
+			info = this.cache.get(location);
 		}
-		if (info != null && info.getFileLastModified() == file.lastModified()) {
+
+		if (info != null && info.getFileLastModified() == lastModified) {
 			return info;
 		}
 
-		info = Ffprobe.inspect(file);
+		info = Ffprobe.inspect(location, lastModified);
 
 		synchronized (this.cache) {
-			this.cache.put(key, info);
+			this.cache.put(location, info);
 		}
 		return info;
 	}

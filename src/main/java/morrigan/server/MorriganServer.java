@@ -41,6 +41,7 @@ import morrigan.model.exceptions.MorriganException;
 import morrigan.model.media.MediaFactory;
 import morrigan.player.PlayerReader;
 import morrigan.tasks.AsyncTasksRegister;
+import morrigan.transcode.TranscodeContext;
 import morrigan.transcode.Transcoder;
 
 public class MorriganServer {
@@ -61,6 +62,7 @@ public class MorriganServer {
 			final Args args, final Config config, final ServerConfig serverConfig,
 			final PlayerReader playerListener, final MediaFactory mediaFactory,
 			final AsyncTasksRegister asyncTasksRegister, final AsyncActions asyncActions,
+			final TranscodeContext transcodeContext,
 			final Transcoder transcoder,
 			final ScheduledExecutorService schEs) throws MorriganException {
 		try {
@@ -70,7 +72,7 @@ public class MorriganServer {
 			threadPool.setName("jty");
 			this.server = new Server(threadPool);
 			this.server.addLifeCycleListener(this.lifeCycleListener);
-			this.context = makeContentHandler(args, config, serverConfig, playerListener, mediaFactory, asyncTasksRegister, asyncActions, transcoder, schEs);
+			this.context = makeContentHandler(args, config, serverConfig, playerListener, mediaFactory, asyncTasksRegister, asyncActions, transcodeContext, transcoder, schEs);
 			this.server.setHandler(wrapWithRewrites(new HandlerList(this.context)));
 
 			final InetAddress bindAddress = serverConfig.getBindAddress("HTTP");
@@ -126,6 +128,7 @@ public class MorriganServer {
 			final MediaFactory mediaFactory,
 			final AsyncTasksRegister asyncTasksRegister,
 			final AsyncActions asyncActions,
+			final TranscodeContext transcodeContext,
 			final Transcoder transcoder,
 			final ScheduledExecutorService schEs) throws IOException, ArgsException {
 		final ServletContextHandler context = getWuiContext(args.getWebRoot());
@@ -134,9 +137,9 @@ public class MorriganServer {
 		context.addFilter(authFilterHolder, "/*", null);
 
 		context.addServlet(new ServletHolder(new LibraryServlet(config)), LibraryServlet.CONTEXTPATH + "/*");
-		context.addServlet(new ServletHolder(new PlayersServlet(playerListener, config)), PlayersServlet.CONTEXTPATH + "/*");
+		context.addServlet(new ServletHolder(new PlayersServlet(playerListener, transcodeContext)), PlayersServlet.CONTEXTPATH + "/*");
 		context.addServlet(new ServletHolder(
-				new MlistsServlet(playerListener, mediaFactory, asyncActions, transcoder, config)),
+				new MlistsServlet(playerListener, mediaFactory, asyncActions, transcodeContext, transcoder, config)),
 				MlistsServlet.CONTEXTPATH + "/*");
 		context.addServlet(new ServletHolder(new MediaServlet(mediaFactory)), MediaServlet.CONTEXTPATH + "/*");
 		context.addServlet(new ServletHolder(new StatusServlet(asyncTasksRegister)), StatusServlet.CONTEXTPATH + "/*");

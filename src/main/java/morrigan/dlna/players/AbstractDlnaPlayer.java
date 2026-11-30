@@ -13,7 +13,6 @@ import org.jupnp.support.model.TransportStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import morrigan.config.Config;
 import morrigan.dlna.DlnaException;
 import morrigan.dlna.UpnpHelper;
 import morrigan.dlna.players.DlnaPlayingParamsFactory.DlnaPlayingParams;
@@ -24,6 +23,7 @@ import morrigan.player.AbstractPlayer;
 import morrigan.player.PlayItem;
 import morrigan.player.PlayerRegister;
 import morrigan.player.PlayerStateStorage;
+import morrigan.transcode.TranscodeContext;
 
 public abstract class AbstractDlnaPlayer extends AbstractPlayer {
 
@@ -52,10 +52,11 @@ public abstract class AbstractDlnaPlayer extends AbstractPlayer {
 			final ScheduledExecutorService schEx,
 			final PlayerStateStorage playerStateStorage,
 			final MediaFactory mediaFactory,
-			final Config config,
+			final TranscodeContext transcodeContext,
 			final AvTransportActions avTransportActions,
 			final RenderingControlActions renderingControlActions) {
-		super(UpnpHelper.idFromRemoteService(avTransportSvc), avTransportSvc.getDevice().getDetails().getFriendlyName(), register, mediaFactory, schEx, playerStateStorage, config);
+		super(UpnpHelper.idFromRemoteService(avTransportSvc), avTransportSvc.getDevice().getDetails().getFriendlyName(), register, mediaFactory,
+				schEx, playerStateStorage, transcodeContext);
 		this.controlPoint = controlPoint;
 		this.avTransportSvc = avTransportSvc;
 

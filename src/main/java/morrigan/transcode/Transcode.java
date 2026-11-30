@@ -18,78 +18,73 @@ import morrigan.util.StringHelper;
 public enum Transcode {
 	NONE("", "No Transcode") {
 		@Override
-		public TranscodeProfile profileForItem (final TranscodeContext context, final MediaList list, final MediaItem item) throws IOException {
-			return null;
-		}
-
-		@Override
-		public TranscodeProfile profileForItem (final TranscodeContext context, final MediaItem item, final ItemTags tags) throws IOException {
+		public TranscodeProfile profileForItem (final TranscodeContext context, final TranscodeInput input) throws IOException {
 			return null;
 		}
 	},
 	COMMON_AUDIO_ONLY("common_audio_only", "Common Audio Only") {
 		@Override
-		public TranscodeProfile profileForItem (final TranscodeContext context, final MediaItem item, final ItemTags tags) throws IOException {
-			final String itemMimeType = item.getMimeType();
+		public TranscodeProfile profileForItem (final TranscodeContext context, final TranscodeInput input) throws IOException {
+			final String itemMimeType = input.getMimeType();
 			final String itemMimeTypeLower = itemMimeType != null ? itemMimeType.toLowerCase(Locale.ENGLISH) : null;
 
-			if (COMMON_AUDIO_TYPES_STRINGS.contains(itemMimeTypeLower) && !ConfigTag.isAnyPresent(tags)) {
+			if (COMMON_AUDIO_TYPES_STRINGS.contains(itemMimeTypeLower) && !ConfigTag.isAnyPresent(input.getTags())) {
 				return null;
 			}
-			return new AudioStreamExtractOrTranscode(context, item, tags, this, MimeType.M4A, COMMON_AUDIO_TYPES);
+			return new AudioStreamExtractOrTranscode(context, input, this, MimeType.M4A, COMMON_AUDIO_TYPES);
 		}
 	},
 	MOBILE_AUDIO("mobile_audio", "Mobile Audio") {
 		@Override
-		public TranscodeProfile profileForItem (final TranscodeContext context, final MediaItem item, final ItemTags tags) throws IOException {
-			final String itemMimeType = item.getMimeType();
+		public TranscodeProfile profileForItem (final TranscodeContext context, final TranscodeInput input) throws IOException {
+			final String itemMimeType = input.getMimeType();
 			final String itemMimeTypeLower = itemMimeType != null ? itemMimeType.toLowerCase(Locale.ENGLISH) : null;
 
-			if (MOBILE_AUDIO_TYPES_STRINGS.contains(itemMimeTypeLower) && !ConfigTag.isAnyPresent(tags)) {
+			if (MOBILE_AUDIO_TYPES_STRINGS.contains(itemMimeTypeLower) && !ConfigTag.isAnyPresent(input.getTags())) {
 				return null;
 			}
-			return new AudioStreamExtractOrTranscode(context, item, tags, this, MimeType.M4A, MOBILE_AUDIO_TYPES);
+			return new AudioStreamExtractOrTranscode(context, input, this, MimeType.M4A, MOBILE_AUDIO_TYPES);
 		}
 	},
 	MP3_ONLY("mp3_only", "MP3 Only") {
 		@Override
-		public TranscodeProfile profileForItem (final TranscodeContext context, final MediaItem item, final ItemTags tags) throws IOException {
-			if (MimeType.MP3.getMimeType().equalsIgnoreCase(item.getMimeType()) && !ConfigTag.isAnyPresent(tags)) {
+		public TranscodeProfile profileForItem (final TranscodeContext context, final TranscodeInput input) throws IOException {
+			if (MimeType.MP3.getMimeType().equalsIgnoreCase(input.getMimeType()) && !ConfigTag.isAnyPresent(input.getTags())) {
 				return null;
 			}
-			return new AudioStreamExtractOrTranscode(context, item, tags, this, MimeType.MP3);
+			return new AudioStreamExtractOrTranscode(context, input, this, MimeType.MP3);
 		}
 	},
 	MP4_COMPATIBLE("mp4_compatible", "MP4 Compatible") {
 		@Override
-		public TranscodeProfile profileForItem (final TranscodeContext context, final MediaItem item, final ItemTags tags) throws IOException {
-			final boolean hasConfigTags = ConfigTag.isAnyPresent(tags);
+		public TranscodeProfile profileForItem (final TranscodeContext context, final TranscodeInput input) throws IOException {
+			final boolean hasConfigTags = ConfigTag.isAnyPresent(input.getTags());
 
-			if (MimeType.MP4.getMimeType().equalsIgnoreCase(item.getMimeType())) {
+			if (MimeType.MP4.getMimeType().equalsIgnoreCase(input.getMimeType())) {
 				// Use existence of cache file to reduce calls to ffprobe.
 				if (hasConfigTags
-						|| Mp4CompatibleTranscode.cacheFileMp4(context, item, this).exists()
-						|| context.ffprobeCache.inspect(item.getFile()).has10BitColour()) {
-					return new Mp4CompatibleTranscode(context, item, tags, this);
+						|| Mp4CompatibleTranscode.cacheFileMp4(context, input, this).exists()
+						|| context.ffprobeCache.inspectInput(input).has10BitColour()) {
+					return new Mp4CompatibleTranscode(context, input, this);
 				}
 				return null;
 			}
-			else if (!hasConfigTags && MimeType.M4A.getMimeType().equalsIgnoreCase(item.getMimeType())) {
+			else if (!hasConfigTags && MimeType.M4A.getMimeType().equalsIgnoreCase(input.getMimeType())) {
 				return null;
 			}
-			else if (!hasConfigTags && MimeType.MP3.getMimeType().equalsIgnoreCase(item.getMimeType())) {
+			else if (!hasConfigTags && MimeType.MP3.getMimeType().equalsIgnoreCase(input.getMimeType())) {
 				// Assume anything that can play MP4 can also play MP3.
 				return null;
 			}
-			else if (StringHelper.startsWithIgnoreCase(item.getMimeType(), "video")) {
-				return new Mp4CompatibleTranscode(context, item, tags, this);
+			else if (StringHelper.startsWithIgnoreCase(input.getMimeType(), "video")) {
+				return new Mp4CompatibleTranscode(context, input, this);
 			}
-			else if (StringHelper.startsWithIgnoreCase(item.getMimeType(), "audio")) {
-				return new AudioStreamExtractOrTranscode(context, item, tags, this, MimeType.M4A);
+			else if (StringHelper.startsWithIgnoreCase(input.getMimeType(), "audio")) {
+				return new AudioStreamExtractOrTranscode(context, input, this, MimeType.M4A);
 			}
 
 			if (hasConfigTags) {
-				LOG.w("Track has config tags but can't figure out the right profile: {}", item);
+				LOG.w("Track has config tags but can't figure out the right profile: {}", input);
 			}
 			return null;
 		}
@@ -127,14 +122,20 @@ public enum Transcode {
 	}
 
 	public TranscodeProfile profileForItem (final TranscodeContext context, final MediaList list, final MediaItem item) throws IOException, MorriganException {
-		return profileForItem(context, item, list != null ? list.readTags(item) : ItemTags.EMPTY);
+		final TranscodeInput input = TranscodeInput.mkInput(context, list, item);
+		return profileForItem(context, input);
+	}
+
+	public TranscodeProfile profileForItem (final TranscodeContext context, final MediaList list, final MediaItem item, final ItemTags tags) throws IOException {
+		final TranscodeInput input = TranscodeInput.mkInput(context, list, item, tags);
+		return profileForItem(context, input);
 	}
 
 	/**
 	 * Returns null if no transcode is required.
 	 * Ideally should be quite quick as its used to determine if a transcode is needed when building API list responses.
 	 */
-	public abstract TranscodeProfile profileForItem (final TranscodeContext context, final MediaItem item, final ItemTags tags) throws IOException;
+	public abstract TranscodeProfile profileForItem (final TranscodeContext context, final TranscodeInput input) throws IOException;
 
 	/**
 	 * Case-insensitive.

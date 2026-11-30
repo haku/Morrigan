@@ -9,7 +9,6 @@ import org.jupnp.model.meta.RemoteService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import morrigan.config.Config;
 import morrigan.dlna.DlnaException;
 import morrigan.dlna.players.DlnaPlayingParamsFactory.DlnaPlayingParams;
 import morrigan.engines.playback.IPlaybackEngine.PlayState;
@@ -17,6 +16,7 @@ import morrigan.model.media.MediaFactory;
 import morrigan.player.PlayItem;
 import morrigan.player.PlayerRegister;
 import morrigan.player.PlayerStateStorage;
+import morrigan.transcode.TranscodeContext;
 
 public class DlnaPlayer extends AbstractDlnaPlayer {
 
@@ -33,8 +33,8 @@ public class DlnaPlayer extends AbstractDlnaPlayer {
 			final ScheduledExecutorService scheduledExecutor,
 			final PlayerStateStorage playerStateStorage,
 			final MediaFactory mediaFactory,
-			final Config config) {
-		super(register, controlPoint, avTransportSvc, dlnaPlayingParamsFactory, scheduledExecutor, playerStateStorage, mediaFactory, config, null, null);
+			final TranscodeContext transcodeContext) {
+		super(register, controlPoint, avTransportSvc, dlnaPlayingParamsFactory, scheduledExecutor, playerStateStorage, mediaFactory, transcodeContext, null, null);
 	}
 
 	@Override

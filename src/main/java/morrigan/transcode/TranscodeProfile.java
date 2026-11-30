@@ -5,40 +5,40 @@ import java.io.IOException;
 import java.util.Date;
 
 import morrigan.model.exceptions.MorriganException;
-import morrigan.model.media.ItemTags;
-import morrigan.model.media.MediaItem;
 import morrigan.util.ChecksumHelper;
 import morrigan.util.MimeType;
 
 public abstract class TranscodeProfile {
 
 	protected final TranscodeContext context;
-	private final MediaItem item;
-	private final ItemTags tags;
+	protected final TranscodeInput input;
 	private final Transcode transcode;
-	private final MimeType mimeType;
+	private final MimeType outputMimeType;
 
-	protected TranscodeProfile (final TranscodeContext context, final MediaItem item, final ItemTags tags, final Transcode transcode, final MimeType mimeType) {
+	protected TranscodeProfile (final TranscodeContext context, final TranscodeInput input, final Transcode transcode, final MimeType outputMimeType) {
 		this.context = context;
-		if (item == null) throw new IllegalArgumentException("Item required.");
+		this.input = input;
 		if (transcode == null) throw new IllegalArgumentException("Transcode required.");
-		if (mimeType == null) throw new IllegalArgumentException("MimeType required.");
-		this.item = item;
-		this.tags = tags;
+		if (outputMimeType == null) throw new IllegalArgumentException("outputMimeType required.");
 		this.transcode = transcode;
-		this.mimeType = mimeType;
+		this.outputMimeType = outputMimeType;
 	}
 
-	public MediaItem getItem () {
-		return this.item;
+	@Override
+	public String toString() {
+		return String.format("TranscodeProfile{%s}", this.input);
 	}
 
-	public MimeType getMimeType () {
-		return this.mimeType;
+	public TranscodeInput getInput() {
+		return this.input;
+	}
+
+	public MimeType getOutputMimeType () {
+		return this.outputMimeType;
 	}
 
 	public String getTranscodedTitle () {
-		return this.item.getTitle() + "." + this.mimeType.getOutputExt();
+		return this.input.getTitle() + "." + this.outputMimeType.getOutputExt();
 	}
 
 	/**
@@ -46,22 +46,19 @@ public abstract class TranscodeProfile {
 	 * Always call transcodeToFile() beforehand to ensure it if fresh.
 	 */
 	public File getCacheFileEvenIfItDoesNotExist () {
-		return cacheFile(this.context, this.item, this.transcode, this.mimeType);
+		return cacheFile(this.context, this.input, this.transcode, this.outputMimeType);
 	}
 
 	public File getCacheFileIfFresh () throws MorriganException, IOException {
 		final File cacheFile = getCacheFileEvenIfItDoesNotExist();
 		if (!cacheFile.exists()) return null;
 
-		final File inFile = this.item.getFile();
-		if (inFile == null || !inFile.exists()) throw new IOException("Local file not found: " + inFile.getAbsolutePath());
-
-		final long inFileLastModified = inFile.lastModified();
+		final long inFileLastModified = this.input.getLastModifiedMillis();
 		if (cacheFile.lastModified() < inFileLastModified) {
 			return null;
 		}
 
-		final Date newest = ConfigTag.newest(this.tags);
+		final Date newest = ConfigTag.newest(this.input.getTags());
 		if (newest != null && newest.getTime() > cacheFile.lastModified()) {
 			return null;
 		}
@@ -69,37 +66,37 @@ public abstract class TranscodeProfile {
 		return cacheFile;
 	}
 
-	protected static File cacheFile (final TranscodeContext context, final MediaItem item, final Transcode transcode, final MimeType mimeType) {
-		return cacheFile(context, cacheFileNameWithoutExtension(item, transcode), mimeType);
+	protected static File cacheFile (final TranscodeContext context, final TranscodeInput input, final Transcode transcode, final MimeType mimeType) {
+		return cacheFile(context, cacheFileNameWithoutExtension(input.getMediaLocation(), transcode), mimeType);
 	}
 
 	protected static File cacheFile (final TranscodeContext context, final String nameWithoutExtension, final MimeType mimeType) {
 		return new File(context.config.getTranscodedDir(), nameWithoutExtension + "." + mimeType.getOutputExt());
 	}
 
-	protected static String cacheFileNameWithoutExtension (final MediaItem item, final Transcode transcode) {
+	protected static String cacheFileNameWithoutExtension (final String inputMediaLocation, final Transcode transcode) {
 		// TODO use better hash?
-		return ChecksumHelper.md5(item.getFile().getAbsolutePath()).toString(16) + "_" + transcode.getSymbolicName();
+		return ChecksumHelper.md5(inputMediaLocation).toString(16) + "_" + transcode.getSymbolicName();
 	}
 
 	/**
 	 * Includes leading dot.
 	 */
 	protected String getTmpFileExt () {
-		return "." + this.mimeType.getOutputExt();
+		return "." + this.outputMimeType.getOutputExt();
 	}
 
 	/**
 	 * Stop time in seconds relative to start of file.
 	 */
 	protected Long getTrimEndTimeSeconds () {
-		final ItemConfigTag t = ConfigTag.TRIM_END.read(this.tags);
+		final ItemConfigTag t = ConfigTag.TRIM_END.read(this.input.getTags());
 		if (t == null) return null;
 		return t.parseAsDuration();
 	}
 
 	protected String getAudioFilter() {
-		final ItemConfigTag t = ConfigTag.AUDIO_FILTER.read(this.tags);
+		final ItemConfigTag t = ConfigTag.AUDIO_FILTER.read(this.input.getTags());
 		if (t == null) return null;
 		return t.parseAsString();
 	}
@@ -107,6 +104,6 @@ public abstract class TranscodeProfile {
 	/**
 	 * Cmd must write to cache file.
 	 */
-	protected abstract String[] transcodeCmd (File outputFile) throws IOException;
+	protected abstract String[] transcodeCmd (final File outputFile) throws IOException;
 
 }

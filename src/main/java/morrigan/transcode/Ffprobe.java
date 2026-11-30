@@ -1,6 +1,5 @@
 package morrigan.transcode;
 
-import java.io.File;
 import java.io.IOException;
 
 import morrigan.util.ProcessHelper;
@@ -29,16 +28,16 @@ public class Ffprobe {
 	 * Will not return null.
 	 * Hidden so that FfprobeCache is used.
 	 */
-	static FfprobeInfo inspect (final File inFile) throws IOException {
+	static FfprobeInfo inspect (final String mediaLocation, final long mediaLastModified) throws IOException {
 		checkAvailable();
-		final FfprobeParser parser = new FfprobeParser(inFile.lastModified());
+		final FfprobeParser parser = new FfprobeParser(mediaLastModified);
 		ProcessHelper.runAndWait(new String[] {
 				"ffprobe",
 				"-hide_banner",
 				"-show_streams",
 				"-show_format",
 				"-print_format", "flat",
-				inFile.getAbsolutePath()
+				mediaLocation
 		}, parser);
 		return parser.build();
 	}

@@ -18,7 +18,6 @@ import org.jupnp.support.model.TransportState;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import morrigan.config.Config;
 import morrigan.dlna.DlnaException;
 import morrigan.dlna.DlnaResponseException;
 import morrigan.dlna.players.DlnaPlayingParamsFactory.DlnaPlayingParams;
@@ -27,6 +26,7 @@ import morrigan.model.media.MediaFactory;
 import morrigan.player.PlayItem;
 import morrigan.player.PlayerRegister;
 import morrigan.player.PlayerStateStorage;
+import morrigan.transcode.TranscodeContext;
 import morrigan.util.ErrorHelper;
 import morrigan.util.Quietly;
 import morrigan.util.Timestamped;
@@ -63,8 +63,8 @@ public class GoalSeekingDlnaPlayer extends AbstractDlnaPlayer {
 			final ScheduledExecutorService scheduledExecutor,
 			final PlayerStateStorage playerStateStorage,
 			final MediaFactory mediaFactory,
-			final Config config) {
-		this(register, controlPoint, avTransportSvc, dlnaPlayingParamsFactory, scheduledExecutor, playerStateStorage, mediaFactory, config, null, null);
+			final TranscodeContext transcodeContext) {
+		this(register, controlPoint, avTransportSvc, dlnaPlayingParamsFactory, scheduledExecutor, playerStateStorage, mediaFactory, transcodeContext, null, null);
 	}
 
 	public GoalSeekingDlnaPlayer (
@@ -75,10 +75,10 @@ public class GoalSeekingDlnaPlayer extends AbstractDlnaPlayer {
 			final ScheduledExecutorService scheduledExecutor,
 			final PlayerStateStorage playerStateStorage,
 			final MediaFactory mediaFactory,
-			final Config config,
+			final TranscodeContext transcodeContext,
 			final AvTransportActions avTransportActions,
 			final RenderingControlActions renderingControlActions) {
-		super(register, controlPoint, avTransportSvc, dlnaPlayingParamsFactory, scheduledExecutor, playerStateStorage, mediaFactory, config,
+		super(register, controlPoint, avTransportSvc, dlnaPlayingParamsFactory, scheduledExecutor, playerStateStorage, mediaFactory, transcodeContext,
 				avTransportActions, renderingControlActions);
 		controlPoint.execute(new AvSubscriber(this, this.avEventListener, avTransportSvc, 600));
 		this.schdFuture = scheduledExecutor.scheduleWithFixedDelay(this.schdRunner, 1, 1, TimeUnit.SECONDS);

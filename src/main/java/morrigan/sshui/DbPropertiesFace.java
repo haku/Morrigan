@@ -19,7 +19,6 @@ import morrigan.sshui.util.LastActionMessage;
 import morrigan.sshui.util.MenuItems;
 import morrigan.tasks.MorriganTask;
 import morrigan.transcode.Transcode;
-import morrigan.transcode.TranscodeContext;
 import morrigan.transcode.TranscodeTask;
 
 public class DbPropertiesFace extends MenuFace {
@@ -204,7 +203,7 @@ public class DbPropertiesFace extends MenuFace {
 		if (number == null) return;
 
 		this.mnContext.getAsyncTasksRegister().scheduleTask(
-				new TranscodeTask(this.mnContext.getTranscoder(), tr, d, number, new TranscodeContext(this.mnContext.getConfig())));
+				new TranscodeTask(this.mnContext.getTranscoder(), tr, d, number, this.mnContext.getTranscodeContext()));
 		this.lastActionMessage.setLastActionMessage("Transcode task started.");
 	}
 

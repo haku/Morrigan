@@ -8,7 +8,6 @@ import java.util.concurrent.atomic.AtomicLong;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import morrigan.config.Config;
 import morrigan.engines.playback.IPlaybackEngine;
 import morrigan.engines.playback.IPlaybackEngine.PlayState;
 import morrigan.engines.playback.IPlaybackStatusListener;
@@ -16,15 +15,13 @@ import morrigan.engines.playback.PlaybackEngineFactory;
 import morrigan.engines.playback.PlaybackException;
 import morrigan.model.exceptions.MorriganException;
 import morrigan.model.media.MediaFactory;
-import morrigan.player.contentproxy.ContentProxy;
+import morrigan.transcode.TranscodeContext;
 
 public class LocalPlayer extends AbstractPlayer implements Player {
 
 	private static final Logger LOG = LoggerFactory.getLogger(LocalPlayer.class);
 
 	private final PlaybackEngineFactory playbackEngineFactory;
-	private final ContentProxy contentProxy;
-
 	private final AtomicLong playbackStartTime = new AtomicLong();
 
 	public LocalPlayer(
@@ -33,13 +30,11 @@ public class LocalPlayer extends AbstractPlayer implements Player {
 			final PlayerRegister register,
 			final MediaFactory mediaFactory,
 			final PlaybackEngineFactory playbackEngineFactory,
-			final ContentProxy contentProxy,
 			final ScheduledExecutorService schEx,
 			final PlayerStateStorage playerStateStorage,
-			final Config config) {
-		super(id, name, register, mediaFactory, schEx, playerStateStorage, config);
+			final TranscodeContext transcodeContext) {
+		super(id, name, register, mediaFactory, schEx, playerStateStorage, transcodeContext);
 		this.playbackEngineFactory = playbackEngineFactory;
-		this.contentProxy = contentProxy;
 	}
 
 	@Override
@@ -104,7 +99,7 @@ public class LocalPlayer extends AbstractPlayer implements Player {
 		}
 		else if (item.getItem().hasRemoteLocation()) {
 			if (item.hasList()) {
-				mediaLocation = item.getList().prepairRemoteLocation(item.getItem(), this.contentProxy);
+				mediaLocation = item.getList().prepairRemoteLocation(item.getItem(), this.transcodeContext.contentProxy);
 			}
 			else {
 				mediaLocation = item.getItem().getRemoteLocation();

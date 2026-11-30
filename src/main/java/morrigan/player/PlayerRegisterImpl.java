@@ -15,7 +15,7 @@ import java.util.logging.Logger;
 import morrigan.config.Config;
 import morrigan.engines.playback.PlaybackEngineFactory;
 import morrigan.model.media.MediaFactory;
-import morrigan.player.contentproxy.ContentProxy;
+import morrigan.transcode.TranscodeContext;
 
 public class PlayerRegisterImpl implements PlayerRegister, PlayerReader {
 
@@ -28,20 +28,18 @@ public class PlayerRegisterImpl implements PlayerRegister, PlayerReader {
 
 	private final PlayerStateStorage stateStorage;
 	private final MediaFactory mediaFactory;
-	private final Config config;
-	private final ContentProxy contentProxy;
+	private final TranscodeContext transcodeContext;
 	private final ScheduledExecutorService schEx;
 
 	public PlayerRegisterImpl(
 			final PlayerStateStorage stateStorage,
 			final MediaFactory mediaFactory,
 			final Config config,
-			final ContentProxy contentProxy,
+			final TranscodeContext transcodeContext,
 			final ScheduledExecutorService schEx) {
 		this.stateStorage = stateStorage;
 		this.mediaFactory = mediaFactory;
-		this.config = config;
-		this.contentProxy = contentProxy;
+		this.transcodeContext = transcodeContext;
 		this.schEx = schEx;
 	}
 
@@ -127,10 +125,9 @@ public class PlayerRegisterImpl implements PlayerRegister, PlayerReader {
 				this,
 				this.mediaFactory,
 				playbackEngineFactory,
-				this.contentProxy,
 				this.schEx,
 				this.stateStorage,
-				this.config);
+				this.transcodeContext);
 		this.stateStorage.requestReadState(p);
 		this.localPlayerIds.add(p.getId());
 		register(p);

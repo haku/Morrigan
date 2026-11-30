@@ -61,6 +61,7 @@ import morrigan.player.Player;
 import morrigan.player.PlayerRegister;
 import morrigan.player.PlayerStateStorage;
 import morrigan.server.ServerConfig;
+import morrigan.transcode.TranscodeContext;
 import morrigan.util.DaemonThreadFactory;
 
 public class DlnaService {
@@ -116,7 +117,7 @@ public class DlnaService {
 				dlnaPlayingParamsFactory,
 				new PlayerStateStorage(this.mediaFactory, this.scheduledExecutor, this.config),
 				this.mediaFactory,
-				this.config,
+				new TranscodeContext(this.config, this.mediaServer),
 				this.scheduledExecutor);
 		this.contentDirectoryHolder = new ContentDirectoryHolder(this.upnpService, this.mediaFactory, this.config);
 		this.upnpService.setWatcher(new DeviceWatcher(this.playerHolder, this.contentDirectoryHolder));

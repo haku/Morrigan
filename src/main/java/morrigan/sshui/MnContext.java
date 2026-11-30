@@ -6,6 +6,7 @@ import morrigan.config.Config;
 import morrigan.model.media.MediaFactory;
 import morrigan.player.PlayerReader;
 import morrigan.tasks.AsyncTasksRegister;
+import morrigan.transcode.TranscodeContext;
 import morrigan.transcode.Transcoder;
 
 public class MnContext {
@@ -13,6 +14,7 @@ public class MnContext {
 	private final PlayerReader playerReader;
 	private final MediaFactory mediaFactory;
 	private final AsyncTasksRegister asyncTasksRegister;
+	private final TranscodeContext transcodeContext;
 	private final Transcoder transcoder;
 	private final Config config;
 	private final UserPrefs userPrefs;
@@ -22,6 +24,7 @@ public class MnContext {
 			final PlayerReader playerReader,
 			final MediaFactory mediaFactory,
 			final AsyncTasksRegister asyncTasksRegister,
+			final TranscodeContext transcodeContext,
 			final Transcoder transcoder,
 			final Config config,
 			final UserPrefs userPrefs,
@@ -29,6 +32,7 @@ public class MnContext {
 		this.playerReader = playerReader;
 		this.mediaFactory = mediaFactory;
 		this.asyncTasksRegister = asyncTasksRegister;
+		this.transcodeContext = transcodeContext;
 		this.transcoder = transcoder;
 		this.config = config;
 		this.userPrefs = userPrefs;
@@ -45,6 +49,10 @@ public class MnContext {
 
 	public AsyncTasksRegister getAsyncTasksRegister () {
 		return this.asyncTasksRegister;
+	}
+
+	public TranscodeContext getTranscodeContext() {
+		return this.transcodeContext;
 	}
 
 	public Transcoder getTranscoder() {

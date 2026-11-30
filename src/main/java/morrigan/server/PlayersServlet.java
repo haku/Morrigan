@@ -16,7 +16,6 @@ import org.xml.sax.SAXException;
 
 import com.megginson.sax.DataWriter;
 
-import morrigan.config.Config;
 import morrigan.model.exceptions.MorriganException;
 import morrigan.model.media.DurationData;
 import morrigan.model.media.MediaItem;
@@ -32,6 +31,7 @@ import morrigan.player.PlayerReader;
 import morrigan.server.MlistsServlet.IncludeTags;
 import morrigan.server.util.FeedHelper;
 import morrigan.transcode.Transcode;
+import morrigan.transcode.TranscodeContext;
 import morrigan.util.StringHelper;
 import morrigan.util.TimeHelper;
 
@@ -103,13 +103,13 @@ public class PlayersServlet extends HttpServlet {
 //	- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
 	private final PlayerReader playerListener;
-	private final Config config;
+	private final TranscodeContext transcodeContext;
 
 //	- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
-	public PlayersServlet (final PlayerReader playerListener, final Config config) {
+	public PlayersServlet (final PlayerReader playerListener, final TranscodeContext transcodeContext) {
 		this.playerListener = playerListener;
-		this.config = config;
+		this.transcodeContext = transcodeContext;
 	}
 
 //	- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
@@ -500,7 +500,7 @@ public class PlayersServlet extends HttpServlet {
 
 				dw.startElement("track");
 				if (track != null) {
-					MlistsServlet.fillInMediaItem(dw, currentItem.getList(), track, IncludeTags.YES, null, this.config);
+					MlistsServlet.fillInMediaItem(dw, currentItem.getList(), track, IncludeTags.YES, null, this.transcodeContext);
 				}
 				if (currentItem.hasList()) {
 					final String trackListUrl = MlistsServlet.REL_CONTEXTPATH + "/" + currentItem.getListRef().toUrlForm();

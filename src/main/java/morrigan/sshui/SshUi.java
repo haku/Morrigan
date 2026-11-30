@@ -24,6 +24,7 @@ import morrigan.player.PlayerReader;
 import morrigan.server.ServerConfig;
 import morrigan.sshui.ssh.MnPasswordAuthenticator;
 import morrigan.tasks.AsyncTasksRegister;
+import morrigan.transcode.TranscodeContext;
 import morrigan.transcode.Transcoder;
 import morrigan.util.DaemonThreadFactory;
 
@@ -42,13 +43,23 @@ public class SshUi {
 	private final PlayerReader playerReader;
 	private final MediaFactory mediaFactory;
 	private final AsyncTasksRegister asyncTasksRegister;
+	private final TranscodeContext transcodeContext;
 	private final Transcoder transcoder;
 
 	private ExecutorService unreliableEs;
 	private MnCommandFactory mnCommandFactory;
 	private SshServer sshd;
 
-	public SshUi(final int port, final List<InetAddress> bindAddresses, final Config config, final ServerConfig serverConfig, final PlayerReader playerReader, final MediaFactory mediaFactory, final AsyncTasksRegister asyncTasksRegister, final Transcoder transcoder) {
+	public SshUi(
+			final int port,
+			final List<InetAddress> bindAddresses,
+			final Config config,
+			final ServerConfig serverConfig,
+			final PlayerReader playerReader,
+			final MediaFactory mediaFactory,
+			final AsyncTasksRegister asyncTasksRegister,
+			final TranscodeContext transcodeContext,
+			final Transcoder transcoder) {
 		this.port = port;
 		this.bindAddresses = bindAddresses;
 		this.config = config;
@@ -56,6 +67,7 @@ public class SshUi {
 		this.playerReader = playerReader;
 		this.mediaFactory = mediaFactory;
 		this.asyncTasksRegister = asyncTasksRegister;
+		this.transcodeContext = transcodeContext;
 		this.transcoder = transcoder;
 	}
 
@@ -70,7 +82,7 @@ public class SshUi {
 				new ThreadPoolExecutor.DiscardOldestPolicy());
 
 		final MnContext mnContext = new MnContext(
-				this.playerReader, this.mediaFactory, this.asyncTasksRegister, this.transcoder,
+				this.playerReader, this.mediaFactory, this.asyncTasksRegister, this.transcodeContext, this.transcoder,
 				this.config, new UserPrefs(this.config), this.unreliableEs);
 		this.mnCommandFactory = new MnCommandFactory(mnContext);
 

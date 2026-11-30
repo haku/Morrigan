@@ -11,8 +11,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import morrigan.model.media.ItemTags;
-import morrigan.model.media.MediaItem;
 import morrigan.util.MimeType;
 import morrigan.util.MnLogger;
 import morrigan.util.StringHelper;
@@ -139,16 +137,16 @@ public class AudioStreamExtractOrTranscode extends TranscodeProfile {
 		return codec;
 	}
 
-	public AudioStreamExtractOrTranscode (final TranscodeContext context, final MediaItem item, final ItemTags tags, final Transcode transcode,
+	public AudioStreamExtractOrTranscode (final TranscodeContext context, final TranscodeInput input, final Transcode transcode,
 			final MimeType fallbackType, final MimeType... otherTypes) throws IOException {
-		this(context, item, tags, transcode, fallbackType, otherTypes.length > 0
+		this(context, input, transcode, fallbackType, otherTypes.length > 0
 		? EnumSet.copyOf(Arrays.asList(otherTypes))
 		: EnumSet.noneOf(MimeType.class));
 	}
 
-	public AudioStreamExtractOrTranscode (final TranscodeContext context, final MediaItem item, final ItemTags tags, final Transcode transcode,
+	public AudioStreamExtractOrTranscode (final TranscodeContext context, final TranscodeInput input, final Transcode transcode,
 			final MimeType fallbackType, final Set<MimeType> otherTypes) throws IOException {
-		super(context, item, tags, transcode, findAudioStreamType(context, item, tags, transcode, fallbackType, otherTypes));
+		super(context, input, transcode, findAudioStreamType(context, input, transcode, fallbackType, otherTypes));
 
 		if (!MIMETYPE_TO_CODEC.containsKey(fallbackType)) throw new IllegalArgumentException("Unsupported type: " + fallbackType);
 		for (final MimeType type : otherTypes) {
@@ -161,8 +159,8 @@ public class AudioStreamExtractOrTranscode extends TranscodeProfile {
 	 * @param fallbackType The default, do lossy transcode if needed.
 	 * @param otherTypes The preferred types, extract existing stream if possible.
 	 */
-	private static MimeType findAudioStreamType (final TranscodeContext context, final MediaItem item, final ItemTags tags, final Transcode transcode, final MimeType fallbackType, final Set<MimeType> otherTypes) throws IOException {
-		final String nameWithoutExtension = cacheFileNameWithoutExtension(item, transcode);
+	private static MimeType findAudioStreamType (final TranscodeContext context, final TranscodeInput input, final Transcode transcode, final MimeType fallbackType, final Set<MimeType> otherTypes) throws IOException {
+		final String nameWithoutExtension = cacheFileNameWithoutExtension(input.getMediaLocation(), transcode);
 
 		// Check for existing transcode.
 		if (cacheFile(context, nameWithoutExtension, fallbackType).exists()) {
@@ -175,11 +173,11 @@ public class AudioStreamExtractOrTranscode extends TranscodeProfile {
 		}
 
 		// if filter is used then a transcode to the fallback type will always be needed.
-		if (ConfigTag.AUDIO_FILTER.isPresent(tags)) return fallbackType;
+		if (ConfigTag.AUDIO_FILTER.isPresent(input.getTags())) return fallbackType;
 
 		// Others should include the fallback, so don't need to search for the fallback.
 		if (otherTypes.size() > 0) {
-			final FfprobeInfo info = context.ffprobeCache.inspect(item.getFile());
+			final FfprobeInfo info = context.ffprobeCache.inspectInput(input);
 			for (final MimeType mimeType : otherTypes) {
 				final String codec = codecForMimeType(mimeType).getCodec();
 				if (info.getCodecs().contains(codec)) return mimeType;
@@ -191,7 +189,7 @@ public class AudioStreamExtractOrTranscode extends TranscodeProfile {
 
 	@Override
 	public String[] transcodeCmd (final File outputFile) throws IOException {
-		final String ext = "." + getMimeType().getOutputExt();
+		final String ext = "." + getOutputMimeType().getOutputExt();
 		if (!StringHelper.endsWithIgnoreCase(outputFile.getName(), ext)) {
 			throw new IllegalArgumentException("Output file must end with " + ext + ": " + outputFile.getName());
 		}
@@ -219,13 +217,13 @@ public class AudioStreamExtractOrTranscode extends TranscodeProfile {
 		}
 
 		cmd.add("-i");
-		cmd.add(getItem().getFile().getAbsolutePath());
+		cmd.add(this.input.getMediaLocation());
 
 		cmd.add("-vn");
 
-		final FfprobeInfo info = this.context.ffprobeCache.inspect(getItem().getFile());
+		final FfprobeInfo info = this.context.ffprobeCache.inspectInput(this.input);
 
-		final Codec codec = codecForMimeType(getMimeType());
+		final Codec codec = codecForMimeType(getOutputMimeType());
 		if (audioFilter == null && info.getCodecs().contains(codec.getCodec())) {
 			codec.extract(cmd);
 		}

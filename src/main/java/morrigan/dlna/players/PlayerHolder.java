@@ -19,12 +19,12 @@ import org.jupnp.model.types.UDN;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import morrigan.config.Config;
 import morrigan.dlna.UpnpHelper;
 import morrigan.model.media.MediaFactory;
 import morrigan.player.Player;
 import morrigan.player.PlayerRegister;
 import morrigan.player.PlayerStateStorage;
+import morrigan.transcode.TranscodeContext;
 import morrigan.util.StringHelper;
 
 public class PlayerHolder {
@@ -36,7 +36,7 @@ public class PlayerHolder {
 	private final DlnaPlayingParamsFactory dlnaPlayingParamsFactory;
 	private final PlayerStateStorage stateStorage;
 	private final MediaFactory mediaFactory;
-	private final Config config;
+	private final TranscodeContext transcodeContext;
 	private final ScheduledExecutorService scheduledExecutor;
 
 	private final AtomicBoolean alive = new AtomicBoolean(true);
@@ -50,14 +50,14 @@ public class PlayerHolder {
 			final DlnaPlayingParamsFactory dlnaPlayingParamsFactory,
 			final PlayerStateStorage playerStateStorage,
 			final MediaFactory mediaFactory,
-			final Config config,
+			final TranscodeContext transcodeContext,
 			final ScheduledExecutorService scheduledExecutor) {
 		this.playerRegister = playerRegister;
 		this.upnpService = upnpService;
 		this.dlnaPlayingParamsFactory = dlnaPlayingParamsFactory;
 		this.stateStorage = playerStateStorage;
 		this.mediaFactory = mediaFactory;
-		this.config = config;
+		this.transcodeContext = transcodeContext;
 		this.scheduledExecutor = scheduledExecutor;
 	}
 
@@ -122,12 +122,12 @@ public class PlayerHolder {
 		if (StringHelper.blank(System.getenv("DLNA_OLD_PLAYER"))) {
 			player = new GoalSeekingDlnaPlayer(this.playerRegister,
 					this.upnpService.getControlPoint(), avTransport, this.dlnaPlayingParamsFactory,
-					this.scheduledExecutor, this.stateStorage, this.mediaFactory, this.config);
+					this.scheduledExecutor, this.stateStorage, this.mediaFactory, this.transcodeContext);
 		}
 		else {
 			player = new DlnaPlayer(this.playerRegister,
 					this.upnpService.getControlPoint(), avTransport, this.dlnaPlayingParamsFactory,
-					this.scheduledExecutor, this.stateStorage, this.mediaFactory, this.config);
+					this.scheduledExecutor, this.stateStorage, this.mediaFactory, this.transcodeContext);
 		}
 
 		final PlayerState previousState = this.backedupPlayerState.get(UpnpHelper.remoteServiceUid(avTransport));

@@ -195,7 +195,7 @@ public class LocalMediaDbUpdateTask extends LocalDbUpdateTask<MediaDb> {
 			try {
 				int dSeconds = 0;
 				if (Ffprobe.isAvailable()) {
-					final Long dMillis = FfprobeCache.INSTANCE.inspect(item.getFile()).getDurationMillis();
+					final Long dMillis = FfprobeCache.INSTANCE.inspectFile(item.getFile()).getDurationMillis();
 					if (dMillis != null) {
 						dSeconds = (int) TimeUnit.MILLISECONDS.toSeconds(dMillis);
 					}

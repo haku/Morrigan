@@ -34,6 +34,7 @@ import morrigan.server.boot.ServerPlayerContainer;
 import morrigan.sshui.SshUi;
 import morrigan.tasks.AsyncTasksRegister;
 import morrigan.tasks.AsyncTasksRegisterImpl;
+import morrigan.transcode.TranscodeContext;
 import morrigan.transcode.Transcoder;
 import morrigan.util.DaemonThreadFactory;
 import morrigan.util.LogHelper;
@@ -79,21 +80,27 @@ public final class Main {
 		}
 
 		final Config config = Config.fromArgs(args);
+
+		final LocalHostContentServer contentProxyServer = new LocalHostContentServer(args.isPrintAccessLog());
+		contentProxyServer.start();
+		final TranscodeContext transcodeContext = new TranscodeContext(config, contentProxyServer);
+		final Transcoder transcoder = new Transcoder("srv");
+
 		final ScheduledExecutorService playerEx = makePlayerEx();
 		final VlcEngineFactory infoPlaybackEngineFactory = new VlcEngineFactory(playerEx, args.isVerboseLog(), Collections.emptyList());
 		final MediaFactory mediaFactory = new MediaFactoryImpl(config, infoPlaybackEngineFactory);
-		final PlayerRegister playerRegister = makePlayerRegister(config, args, playerEx, mediaFactory);
+		final PlayerRegister playerRegister = makePlayerRegister(config, args, playerEx, mediaFactory, transcodeContext);
 
 		final AsyncTasksRegister asyncTasksRegister = new AsyncTasksRegisterImpl(Executors.newCachedThreadPool(new DaemonThreadFactory("tsk")));
 		final AsyncActions asyncActions = new AsyncActions(asyncTasksRegister, mediaFactory);
-		final Transcoder transcoder = new Transcoder("srv");
+
 		makeLocalPlayers(args, playerRegister, playerEx);
 
 		final MorriganServer httpServer;
 		final ServerConfig serverConfig = new ServerConfig(config, args);
 		if (args.getHttpPort() > 0) {
 			final ScheduledExecutorService srvSchEx = Executors.newScheduledThreadPool(1, new DaemonThreadFactory("srvsch"));
-			httpServer = new MorriganServer(args, config, serverConfig, playerRegister, mediaFactory, asyncTasksRegister, asyncActions, transcoder, srvSchEx);
+			httpServer = new MorriganServer(args, config, serverConfig, playerRegister, mediaFactory, asyncTasksRegister, asyncActions, transcodeContext, transcoder, srvSchEx);
 			httpServer.start();
 		}
 		else {
@@ -101,7 +108,7 @@ public final class Main {
 		}
 
 		if (args.getSshPort() > 0) {
-			final SshUi sshUi = new SshUi(args.getSshPort(), args.getSshInterfaces(), config, serverConfig, playerRegister, mediaFactory, asyncTasksRegister, transcoder);
+			final SshUi sshUi = new SshUi(args.getSshPort(), args.getSshInterfaces(), config, serverConfig, playerRegister, mediaFactory, asyncTasksRegister, transcodeContext, transcoder);
 			sshUi.start();
 		}
 
@@ -132,15 +139,17 @@ public final class Main {
 		return playerEx;
 	}
 
-	private static PlayerRegister makePlayerRegister(final Config config, Args args, final ScheduledExecutorService playerEx, final MediaFactory mediaFactory) throws MorriganException {
-		final LocalHostContentServer localHttpServer = new LocalHostContentServer(args.isPrintAccessLog());
-		localHttpServer.start();
-
+	private static PlayerRegister makePlayerRegister(
+			final Config config,
+			final Args args,
+			final ScheduledExecutorService playerEx,
+			final MediaFactory mediaFactory,
+			final TranscodeContext transcodeContext) throws MorriganException {
 		final PlayerRegisterImpl playerRegister = new PlayerRegisterImpl(
 				new PlayerStateStorage(mediaFactory, playerEx, config),
 				mediaFactory,
 				config,
-				localHttpServer,
+				transcodeContext,
 				playerEx);
 
 		Runtime.getRuntime().addShutdownHook(new Thread(() -> {

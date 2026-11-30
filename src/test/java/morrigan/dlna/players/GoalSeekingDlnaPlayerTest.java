@@ -36,19 +36,17 @@ import org.jupnp.support.model.TransportState;
 import org.jupnp.support.model.TransportStatus;
 import org.mockito.InOrder;
 
-import morrigan.config.Config;
 import morrigan.dlna.DlnaException;
 import morrigan.dlna.MediaFormat;
 import morrigan.dlna.players.DlnaPlayingParamsFactory.DlnaPlayingParams;
 import morrigan.engines.playback.IPlaybackEngine.PlayState;
-import morrigan.model.exceptions.MorriganException;
 import morrigan.model.media.MediaFactory;
 import morrigan.model.media.MediaItem;
 import morrigan.model.media.test.TestMediaDb;
 import morrigan.player.PlayItem;
 import morrigan.player.PlayerRegister;
 import morrigan.player.PlayerStateStorage;
-import morrigan.sqlitewrapper.DbException;
+import morrigan.transcode.TranscodeContext;
 
 public class GoalSeekingDlnaPlayerTest {
 
@@ -66,7 +64,6 @@ public class GoalSeekingDlnaPlayerTest {
 	private static final String TEST_FILE_2_URI = "http://10.20.30.40:12345/media/" + TEST_FILE_2_ID;
 	private static final String TEST_COVER_2_URI = "http://10.20.30.40:12345/covers/" + TEST_FILE_2_ID;
 
-	private Config config;
 	private DlnaPlayingParamsFactory dlnaPlayingParamsFactory;
 	private PlayerRegister playerRegister;
 	private PlayerStateStorage playerStateStorage;
@@ -81,7 +78,6 @@ public class GoalSeekingDlnaPlayerTest {
 
 	@Before
 	public void before () throws Exception {
-		this.config = new Config(this.tmp.getRoot());
 		this.dlnaPlayingParamsFactory = mock(DlnaPlayingParamsFactory.class);
 		this.playerRegister = mock(PlayerRegister.class);
 		this.playerStateStorage = mock(PlayerStateStorage.class);
@@ -99,13 +95,14 @@ public class GoalSeekingDlnaPlayerTest {
 		makeTransportService();
 		this.avTransport = mock(AvTransportActions.class);
 		this.renderingControl = mock(RenderingControlActions.class);
+		final TranscodeContext transcodeContext = mock(TranscodeContext.class);
 		this.testDb = new TestMediaDb();
 		this.undertest = new GoalSeekingDlnaPlayer(
 				this.playerRegister, this.controlPoint, this.avTransportSvc,
 				this.dlnaPlayingParamsFactory, this.scheduledExecutor,
 				this.playerStateStorage,
 				mediaFactory,
-				this.config,
+				transcodeContext,
 				this.avTransport, this.renderingControl);
 	}
 

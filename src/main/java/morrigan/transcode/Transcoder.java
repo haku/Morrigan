@@ -2,7 +2,6 @@ package morrigan.transcode;
 
 import java.io.BufferedReader;
 import java.io.File;
-import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.util.LinkedList;
@@ -39,6 +38,7 @@ public class Transcoder {
 
 	private final AtomicInteger inProgress = new AtomicInteger(0);
 	private final ExecutorService es;
+
 	private volatile boolean alive = true;
 
 	public Transcoder (final String name) {
@@ -79,14 +79,6 @@ public class Transcoder {
 		checkAlive();
 		if (tProfile == null) throw new IllegalArgumentException("tProfile can not be null.");
 
-		final File inFile = tProfile.getItem().getFile();
-		if (!inFile.exists()) {
-			if (tProfile.getItem().hasRemoteLocation()) {
-				throw new UnsupportedOperationException("TODO implement transcode of remote files.");
-			}
-			throw new FileNotFoundException("File not found: " + inFile.getAbsolutePath());
-		}
-
 		// Already transcoded?  Use cache.
 		final File freshCacheFile = tProfile.getCacheFileIfFresh();
 		if (freshCacheFile != null) {
@@ -95,13 +87,11 @@ public class Transcoder {
 			return;
 		}
 
-		final File outFile = tProfile.getCacheFileEvenIfItDoesNotExist();
-
 		// Max parallel locking.
 		while (true) {
 			final int n = this.inProgress.get();
 			if (n > MAX_IN_PROGRESS_TRANSCODES) {
-				LOG.w("Rejected transcode as overloaded: {}", inFile.getAbsolutePath());
+				LOG.w("Rejected transcode as overloaded: {}", tProfile);
 				throw new IllegalStateException("Overloaded."); // TODO Better exception class.
 			}
 			if (this.inProgress.compareAndSet(n, n + 1)) break;
@@ -110,11 +100,11 @@ public class Transcoder {
 		// try-finally to ensure inProgress is decremented.
 		try {
 			// Check we have the input file duration.
-			long inFileDurationSeconds = tProfile.getItem().getDuration();
+			long inFileDurationSeconds = tProfile.getInput().getDuration();
 			if (inFileDurationSeconds < 1) {
-				LOG.w("DB duration missing: {}", tProfile.getItem());
-				final Long inFileDurationMillis = tProfile.context.ffprobeCache.inspect(inFile).getDurationMillis();
-				if (inFileDurationMillis == null || inFileDurationMillis < 1) throw new IOException("Invalid file duration: " + inFile.getAbsolutePath());
+				LOG.w("DB duration missing: {}", tProfile);
+				final Long inFileDurationMillis = tProfile.context.ffprobeCache.inspectInput(tProfile.getInput()).getDurationMillis();
+				if (inFileDurationMillis == null || inFileDurationMillis < 1) throw new IOException("Invalid file duration: " + tProfile.getInput());
 				inFileDurationSeconds = TimeUnit.MILLISECONDS.toSeconds(inFileDurationMillis);
 			}
 
@@ -124,15 +114,16 @@ public class Transcoder {
 				inFileDurationSeconds = trimEndTimeSeconds;
 			}
 
+			final File outFile = tProfile.getCacheFileEvenIfItDoesNotExist();
 			try {
 				final File ftmp = File.createTempFile(outFile.getName(), tProfile.getTmpFileExt(), outFile.getParentFile());
 				try {
 					runTranscodeCmd(tProfile, ftmp);
 
 					// Validate transcode output.
-					final Long outFileDurationMillis = tProfile.context.ffprobeCache.inspect(ftmp).getDurationMillis();
+					final Long outFileDurationMillis = tProfile.context.ffprobeCache.inspectFile(ftmp).getDurationMillis();
 					if (outFileDurationMillis == null || outFileDurationMillis < 1) {
-						throw new IOException("Transcode resulted in invalid file duration: " + inFile.getAbsolutePath());
+						throw new IOException("Transcode resulted in invalid file duration: " + tProfile.getInput());
 					}
 					final long outFileDurationSeconds = TimeUnit.MILLISECONDS.toSeconds(outFileDurationMillis);
 					final long maxDifferenceSeconds = Math.max(
@@ -140,7 +131,7 @@ public class Transcoder {
 							TRANSCODE_DURATION_MAX_DIFFERENCE_SECONDS);
 					if (Math.abs(inFileDurationSeconds - outFileDurationSeconds) > maxDifferenceSeconds ) {
 						throw new IOException(String.format("Transcode resulted in invalid file duration, in=%ss out=%ss maxDelta=%ss: %s",
-								inFileDurationSeconds, outFileDurationSeconds, maxDifferenceSeconds, inFile.getAbsolutePath()));
+								inFileDurationSeconds, outFileDurationSeconds, maxDifferenceSeconds, tProfile.getInput()));
 					}
 
 					FileHelper.rename(ftmp, outFile);
@@ -162,7 +153,7 @@ public class Transcoder {
 	}
 
 	protected void runTranscodeCmd (final TranscodeProfile tProfile, final File outputFile) throws IOException {
-		LOG.i("{} {} --> {}", tProfile.getClass().getSimpleName(), tProfile.getItem().getMimeType(), tProfile.getMimeType().getMimeType());
+		LOG.i("{} {} --> {}", tProfile.getClass().getSimpleName(), tProfile.getInput().getMimeType(), tProfile.getOutputMimeType().getMimeType());
 
 		Future<List<String>> errFuture = null;
 		boolean procShouldBeRunning = true;

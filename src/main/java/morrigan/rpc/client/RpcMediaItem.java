@@ -41,6 +41,11 @@ public class RpcMediaItem extends EphemeralItem {
 	}
 
 	@Override
+	public Date getDateLastModified() {
+		return new Date(this.rpcItem.getFileModifiedMillis());
+	}
+
+	@Override
 	public String getMimeType() {
 		return this.rpcItem.getMimeType();
 	}
