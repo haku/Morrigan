@@ -25,6 +25,7 @@ import mediatoad.rpc.MediaToadProto;
 import mediatoad.rpc.MediaToadProto.FileExistance;
 import mediatoad.rpc.MediaToadProto.HasMediaReply;
 import mediatoad.rpc.MediaToadProto.HasMediaRequest;
+import mediatoad.rpc.MediaToadProto.MediaItem;
 import mediatoad.rpc.MediaToadProto.ReadMediaReply;
 import mediatoad.rpc.MediaToadProto.ReadMediaRequest;
 import mediatoad.rpc.MediaToadProto.ReadMediaRequest.Builder;
@@ -51,8 +52,10 @@ public class RpcContentServlet implements ContentServer {
 			return;
 		}
 
-		resp.setContentLengthLong(hasMedia.getItem().getFileLength());
-		resp.setContentType(hasMedia.getItem().getMimeType());
+		final MediaItem item = hasMedia.getItem();
+		resp.setContentLengthLong(item.getFileLength());
+		resp.setContentType(item.getMimeType());
+		resp.setDateHeader("Last-Modified", item.getFileModifiedMillis());
 	}
 
 	@Override

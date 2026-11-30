@@ -59,6 +59,7 @@ public class RpcContentServletTest {
 				.setItem(MediaItem.newBuilder()
 						.setFileLength(1234567890)
 						.setMimeType("video/mp4")
+						.setFileModifiedMillis(1234567890000L)
 						.build())
 				.build());
 
@@ -67,6 +68,7 @@ public class RpcContentServletTest {
 		assertEquals("", this.resp.getOutputAsString());
 		assertEquals(1234567890, this.resp.getContentLength());
 		assertEquals("video/mp4", this.resp.getContentType());
+		assertEquals("Fri, 13 Feb 2009 23:31:30 GMT", this.resp.getHeader("Last-Modified"));
 	}
 
 	@Test
