@@ -222,35 +222,31 @@ footer.maybehide {
 }
 
 /* DBs list */
-#db_breadcrumbs {
-  display: block;
+.db-title-row {
   margin-top: 0.5em;
   margin-bottom: 0.5em;
 }
-#db_breadcrumbs:empty {
-    display: none;
-}
-#db_breadcrumbs .crumb {
+.db-title-row .crumb {
   display: inline-block;
   line-height: 1.3em;
   padding: 0.3em;
   font-weight: normal;
   font-size: 125%;
 }
-#db_breadcrumbs a:link,
-#db_breadcrumbs a:visited,
-#db_breadcrumbs a:active,
-#db_breadcrumbs a:focus,
-#db_breadcrumbs a:hover {
+.db-title-row a:link,
+.db-title-row a:visited,
+.db-title-row a:active,
+.db-title-row a:focus,
+.db-title-row a:hover {
   text-decoration: none;
   color: inherit;
 }
-#db_breadcrumbs .crumb:before {
-  content: '>';
-  padding-right: 0.6em;
+#db_breadcrumbs:empty {
+    display: none;
 }
-#db_breadcrumbs .crumb:first-of-type:before {
-  display: none;
+#db_breadcrumbs .crumb:after {
+  content: '>';
+  padding-left: 0.6em;
 }
 
 #db_fab {
