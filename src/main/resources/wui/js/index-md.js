@@ -674,8 +674,8 @@
       if (current_icon === 'deleted') new_icon = 'delete_outline';
       $('#db_include_disabled .material-icons').text(new_icon);
     });
-    $('#db_go_tags').unbind().click(function(){setDbTabToTags(listRef, view)});
-    $('#db_go_albums').unbind().click(function(){setDbTabToAlbums(listRef, view)});
+    $('#db_go_tags').unbind().click(function(){setDbTabToTags(listRef, null)});
+    $('#db_go_albums').unbind().click(function(){setDbTabToAlbums(listRef, null)});
     $('#db_sort_options').show();
   }
 
