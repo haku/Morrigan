@@ -21,10 +21,15 @@ import mediatoad.rpc.MediaToadProto.HasMediaRequest;
 import mediatoad.rpc.MediaToadProto.RecordPlaybackRequest;
 import mediatoad.rpc.MediaToadProto.SearchReply;
 import mediatoad.rpc.MediaToadProto.SearchRequest;
+import mediatoad.rpc.MediaToadProto.SearchTagsReply;
+import mediatoad.rpc.MediaToadProto.SearchTagsRequest;
 import mediatoad.rpc.MediaToadProto.SortBy;
 import mediatoad.rpc.MediaToadProto.SortField;
 import mediatoad.rpc.MediaToadProto.TagAction;
 import mediatoad.rpc.MediaToadProto.TagChange;
+import mediatoad.rpc.MediaToadProto.TagSearchMode;
+import mediatoad.rpc.MediaToadProto.TopTagsReply;
+import mediatoad.rpc.MediaToadProto.TopTagsRequest;
 import mediatoad.rpc.MediaToadProto.UpdateExcludedRequest;
 import mediatoad.rpc.MediaToadProto.UpdateTagsRequest;
 import morrigan.dlna.extcd.MetadataStorage;
@@ -32,12 +37,14 @@ import morrigan.model.exceptions.MorriganException;
 import morrigan.model.media.EphemeralMediaList;
 import morrigan.model.media.FileExistance;
 import morrigan.model.media.ListRef;
+import morrigan.model.media.MatchMode;
 import morrigan.model.media.MediaItem;
 import morrigan.model.media.MediaItem.MediaType;
 import morrigan.model.media.MediaList;
 import morrigan.model.media.MediaTag;
 import morrigan.model.media.SortColumn;
 import morrigan.model.media.SortColumn.SortDirection;
+import morrigan.model.media.TagAndCount;
 import morrigan.player.contentproxy.ContentProxy;
 import morrigan.sqlitewrapper.DbException;
 
@@ -326,6 +333,49 @@ public abstract class RpcMediaList extends EphemeralMediaList {
 	public List<MediaTag> getTagsIncludingDeleted(final MediaItem item) throws MorriganException {
 		// MediaToad RPC does not expose deleted tags.
 		return item.getTags();
+	}
+
+	@Override
+	public List<TagAndCount> getTopTags(final int countLimit) throws MorriganException {
+		try {
+			final TopTagsReply resp = blockingStub().topTags(TopTagsRequest.newBuilder().build());
+			return rpcTagAndCountToMn(resp.getTagList());
+		}
+		catch (final StatusRuntimeException e) {
+			throw new MorriganException("topTags() RPC failed: " + e.toString(), e);
+		}
+	}
+
+	@Override
+	public List<TagAndCount> tagSearch(final String query, final MatchMode mode, final int resLimit) throws MorriganException {
+		final TagSearchMode rpcMode;
+		switch (mode) {
+		case PREFIX:
+			rpcMode = TagSearchMode.TAG_STARTS_WITH;
+			break;
+		case SUBSTRING:
+			rpcMode = TagSearchMode.TAG_CONTAINS;
+			break;
+		default:
+			throw new IllegalArgumentException();
+		}
+
+		try {
+			final SearchTagsReply resp = blockingStub().searchTags(SearchTagsRequest.newBuilder()
+					.setQuery(query)
+					.setMode(rpcMode)
+					.build());
+			return rpcTagAndCountToMn(resp.getTagList());
+		}
+		catch (final StatusRuntimeException e) {
+			throw new MorriganException("topTags() RPC failed: " + e.toString(), e);
+		}
+	}
+
+	private static List<TagAndCount> rpcTagAndCountToMn(final List<MediaToadProto.TagAndCount> r) {
+		return r.stream()
+				.map(t -> new TagAndCount(new RpcTag(t.getTag()), t.getCount()))
+				.collect(Collectors.toList());
 	}
 
 	@Override

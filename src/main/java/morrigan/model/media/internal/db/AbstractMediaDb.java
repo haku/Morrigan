@@ -7,7 +7,6 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.Date;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import java.util.logging.Logger;
 
@@ -31,6 +30,7 @@ import morrigan.model.media.MediaTagClassification;
 import morrigan.model.media.MediaTagType;
 import morrigan.model.media.SortColumn;
 import morrigan.model.media.SortColumn.SortDirection;
+import morrigan.model.media.TagAndCount;
 import morrigan.model.media.internal.AbstractMediaList;
 import morrigan.model.media.internal.CoverArtHelper;
 import morrigan.model.media.internal.ItemTagsImpl;
@@ -815,7 +815,7 @@ public abstract class AbstractMediaDb extends AbstractMediaList implements Media
 //	Tags.
 
 	@Override
-	public List<MediaTag> getTopTags (final int countLimit) throws MorriganException {
+	public List<TagAndCount> getTopTags (final int countLimit) throws MorriganException {
 		try {
 			return this.dbLayer.getTopTags(countLimit);
 		}
@@ -825,7 +825,7 @@ public abstract class AbstractMediaDb extends AbstractMediaList implements Media
 	}
 
 	@Override
-	public Map<String, MediaTag> tagSearch (final String query, MatchMode mode, final int resLimit) throws MorriganException {
+	public List<TagAndCount> tagSearch (final String query, MatchMode mode, final int resLimit) throws MorriganException {
 		try {
 			return this.dbLayer.tagSearch(query, mode, resLimit);
 		}

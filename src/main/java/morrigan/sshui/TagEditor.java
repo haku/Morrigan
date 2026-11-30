@@ -4,8 +4,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
-import java.util.Map.Entry;
 
 import com.googlecode.lanterna.TerminalSize;
 import com.googlecode.lanterna.gui2.AbstractListBox;
@@ -29,6 +27,7 @@ import morrigan.model.media.MatchMode;
 import morrigan.model.media.MediaItem;
 import morrigan.model.media.MediaList;
 import morrigan.model.media.MediaTag;
+import morrigan.model.media.TagAndCount;
 
 public class TagEditor extends DialogWindow {
 
@@ -130,7 +129,7 @@ public class TagEditor extends DialogWindow {
 			closeAutocomplete();
 
 			final String input = getText();
-			final Map<String, MediaTag> tags;
+			final List<TagAndCount> tags;
 			try {
 				tags = this.tagEditor.list.tagSearch(input, MatchMode.SUBSTRING, MAX_AUTOCOMPLETE_RESULTS);
 			}
@@ -140,18 +139,18 @@ public class TagEditor extends DialogWindow {
 			}
 
 			final List<Runnable> actions = new ArrayList<>();
-			for (final Entry<String, MediaTag> e : tags.entrySet()) {
+			for (final TagAndCount t : tags) {
 				actions.add(new Runnable() {
 					@Override
 					public void run() {
-						final MediaTag tag = e.getValue();
+						final MediaTag tag = t.getTag();
 						setText(tag.getTag());
 						setCaretPosition(tag.getTag().length());
 					}
 
 					@Override
 					public String toString() {
-						return e.getKey();
+						return t.getUiString();
 					}
 				});
 			}

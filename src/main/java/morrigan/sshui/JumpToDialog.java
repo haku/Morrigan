@@ -5,8 +5,6 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
-import java.util.Map.Entry;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
@@ -40,6 +38,7 @@ import morrigan.model.media.MediaItem.MediaType;
 import morrigan.model.media.MediaList;
 import morrigan.model.media.MediaTag;
 import morrigan.model.media.MediaTagType;
+import morrigan.model.media.TagAndCount;
 import morrigan.sqlitewrapper.DbException;
 import morrigan.sshui.Autocomplete.MergedResult;
 import morrigan.sshui.Autocomplete.PartialQuery;
@@ -229,7 +228,7 @@ public class JumpToDialog extends DialogWindow {
 								matchMode = MatchMode.SUBSTRING;
 							}
 
-							final Map<String, MediaTag> tags = this.dlg.db.tagSearch(tagQuery, matchMode, MAX_AUTOCOMPLETE_RESULTS);
+							final List<TagAndCount> tags = this.dlg.db.tagSearch(tagQuery, matchMode, MAX_AUTOCOMPLETE_RESULTS);
 							this.dlg.getTextGUI().getGUIThread().invokeLater(new ShowAutocomplete(this.dlg, partialQuery, tags));
 						}
 
@@ -254,9 +253,9 @@ public class JumpToDialog extends DialogWindow {
 
 		private final JumpToDialog dlg;
 		private final PartialQuery partialQuery;
-		private final Map<String, MediaTag> tags;
+		private final List<TagAndCount> tags;
 
-		public ShowAutocomplete(final JumpToDialog dlg, final PartialQuery partialQuery, final Map<String, MediaTag> tags) {
+		public ShowAutocomplete(final JumpToDialog dlg, final PartialQuery partialQuery, final List<TagAndCount> tags) {
 			this.dlg = dlg;
 			this.partialQuery = partialQuery;
 			this.tags = tags;
@@ -310,13 +309,13 @@ public class JumpToDialog extends DialogWindow {
 	/**
 	 * Call on UI thread.
 	 */
-	protected final void showAutocomplete (final PartialQuery partialQuery, final Map<String, MediaTag> tags) {
+	protected final void showAutocomplete (final PartialQuery partialQuery, final List<TagAndCount> tags) {
 		final List<Runnable> actions = new ArrayList<>();
-		for (final Entry<String, MediaTag> e : tags.entrySet()) {
+		for (final TagAndCount t : tags) {
 			actions.add(new Runnable() {
 				@Override
 				public void run() {
-					final MergedResult mr = Autocomplete.mergeResult(JumpToDialog.this.txtSearch.getText(), partialQuery, e.getValue().getTag());
+					final MergedResult mr = Autocomplete.mergeResult(JumpToDialog.this.txtSearch.getText(), partialQuery, t.getTag().getTag());
 					if (mr == null) return;
 					JumpToDialog.this.txtSearch.setText(mr.result);
 					JumpToDialog.this.txtSearch.setCaretPosition(mr.caretPos);
@@ -325,7 +324,7 @@ public class JumpToDialog extends DialogWindow {
 
 				@Override
 				public String toString() {
-					return e.getKey();
+					return t.getUiString();
 				}
 			});
 		}

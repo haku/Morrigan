@@ -6,7 +6,6 @@ import java.math.BigInteger;
 import java.util.Collection;
 import java.util.Date;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 import org.apache.commons.lang3.StringUtils;
@@ -133,8 +132,8 @@ public interface MediaList extends List<AbstractItem> {
 	// TODO CLEANUP move tag methods that are only used by DBs to MediaDb.
 	// TODO move tag methods to MediaItem?
 
-	List<MediaTag> getTopTags (int countLimit) throws MorriganException;
-	Map<String, MediaTag> tagSearch (String query, MatchMode mode, int resLimit) throws MorriganException;
+	List<TagAndCount> getTopTags (int countLimit) throws MorriganException;
+	List<TagAndCount> tagSearch (String query, MatchMode mode, int resLimit) throws MorriganException;
 	boolean hasTagsIncludingDeleted (IDbItem item) throws MorriganException;
 	boolean hasTag (IDbItem item, String tag, MediaTagType type, MediaTagClassification mtc) throws MorriganException;
 

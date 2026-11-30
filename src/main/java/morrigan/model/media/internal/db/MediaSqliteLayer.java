@@ -32,6 +32,7 @@ import morrigan.model.media.MediaTagClassification;
 import morrigan.model.media.MediaTagType;
 import morrigan.model.media.SortColumn;
 import morrigan.model.media.SortColumn.SortDirection;
+import morrigan.model.media.TagAndCount;
 import morrigan.model.media.internal.MediaAlbumImpl;
 import morrigan.model.media.internal.MediaTagClassificationFactory;
 import morrigan.model.media.internal.MediaTagImpl;
@@ -826,12 +827,13 @@ public class MediaSqliteLayer extends GenericSqliteLayer implements MediaStorage
 	}
 
 	@Override
-	public List<MediaTag> getTopTags (final int countLimit) throws DbException {
+	public List<TagAndCount> getTopTags (final int countLimit) throws DbException {
 		try (final PreparedStatement ps = getDbCon().prepareStatement(SQL_TBL_TAGS_Q_TOP)) {
 			ps.setInt(1, MediaTagType.MANUAL.getIndex()); // Force this as including automatic tags makes no sense.
 			ps.setMaxRows(countLimit);
-			final ResultSet rs = ps.executeQuery();
-			return _readTags(rs);
+			try (final ResultSet rs = ps.executeQuery()) {
+				return _readTagFrequencies(rs);
+			}
 		}
 		catch (final SQLException e) {
 			throw new DbException(e);
@@ -839,7 +841,7 @@ public class MediaSqliteLayer extends GenericSqliteLayer implements MediaStorage
 	}
 
 	@Override
-	public Map<String, MediaTag> tagSearch (final String query, final MatchMode mode, final int resLimit) throws DbException {
+	public List<TagAndCount> tagSearch (final String query, final MatchMode mode, final int resLimit) throws DbException {
 		String likeParam = SqliteHelper.escapeSearch(query) + "%";
 		switch (mode) {
 		case SUBSTRING:
@@ -857,20 +859,24 @@ public class MediaSqliteLayer extends GenericSqliteLayer implements MediaStorage
 			ps.setString(3, SqliteHelper.SEARCH_ESC);
 			ps.setMaxRows(resLimit);
 			try (final ResultSet rs = ps.executeQuery()) {
-				Map<String, MediaTag> ret = null;
-				while (rs.next()) {
-					final MediaTag mt = _readTag(rs);
-					final int freq = rs.getInt("freq");
-					if (ret == null) ret = new LinkedHashMap<>();
-					ret.put(String.format("%s (%s)", mt.getTag(), freq), mt);
-				}
-				return ret != null ? ret : Collections.<String, MediaTag>emptyMap();
+				return _readTagFrequencies(rs);
 			}
 		}
 		catch (final SQLException e) {
 			throw new DbException(e);
 		}
 	}
+
+	private List<TagAndCount> _readTagFrequencies(final ResultSet rs) throws DbException, SQLException {
+		final List<TagAndCount> ret = new ArrayList<>();
+		while (rs.next()) {
+			final MediaTag mt = _readTag(rs);
+			final int freq = rs.getInt("freq");
+			ret.add(new TagAndCount(mt, freq));
+		}
+		return ret;
+	}
+
 
 	@Override
 	public List<MediaTag> getTags (final IDbItem item, final boolean includeDeleted) throws DbException {

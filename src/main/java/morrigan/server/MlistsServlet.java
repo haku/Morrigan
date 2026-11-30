@@ -12,7 +12,6 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Map.Entry;
 import java.util.concurrent.TimeUnit;
 
 import javax.servlet.ServletException;
@@ -50,6 +49,7 @@ import morrigan.model.media.MediaTag;
 import morrigan.model.media.MediaTagType;
 import morrigan.model.media.SortColumn;
 import morrigan.model.media.SortColumn.SortDirection;
+import morrigan.model.media.TagAndCount;
 import morrigan.player.PlayItem;
 import morrigan.player.Player;
 import morrigan.player.PlayerReader;
@@ -578,21 +578,27 @@ public class MlistsServlet extends HttpServlet {
 			printMlistLong(resp, mmdb, IncludeSrcs.YES, IncludeItems.NO, IncludeTags.NO);
 		}
 		else if (path.equals(PATH_TAGS)) {
-			final String term = StringHelper.trimToEmpty(req.getParameter(PARAM_TERM));
+			final String term = StringHelper.trimToNull(req.getParameter(PARAM_TERM));
 			Integer count = ServletHelper.readParamInteger(req, PARAM_COUNT);
 			if (count == null || count < 1) count = 10;
-			final Map<String, MediaTag> tags = mmdb.tagSearch(term, MatchMode.PREFIX, count);
-			@SuppressWarnings("rawtypes")
-			final Map[] arr = new Map[tags.size()];
-			int i = 0;
-			for (final Entry<String, MediaTag> tag : tags.entrySet()) {
+
+			final List<TagAndCount> results;
+			if (term == null) {
+				results = mmdb.getTopTags(count);
+			}
+			else {
+				results = mmdb.tagSearch(term, MatchMode.PREFIX, count);
+			}
+
+			final List<Map<String, String>> ret = new ArrayList<>();
+			for (final TagAndCount r : results) {
 				final Map<String, String> m = new HashMap<>(2);
-				m.put("label", tag.getKey());
-				m.put("value", tag.getValue().getTag());
-				arr[i++] = m;
+				m.put("label", r.getUiString());
+				m.put("value", r.getTag().getTag());
+				ret.add(m);
 			}
 			resp.setContentType("application/json");
-			resp.getWriter().println(JSON.toString(arr));
+			resp.getWriter().println(JSON.toString(ret));
 		}
 		else if (path.equals(PATH_ALBUMS)) {
 			if (afterPath != null && afterPath.length() > 0) {

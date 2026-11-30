@@ -8,7 +8,6 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.Date;
 import java.util.List;
-import java.util.Map;
 
 import morrigan.model.db.IDbItem;
 import morrigan.model.exceptions.MorriganException;
@@ -73,13 +72,13 @@ public abstract class EphemeralMediaList extends AbstractList<AbstractItem> impl
 	}
 
 	@Override
-	public List<MediaTag> getTopTags (final int countLimit) throws MorriganException {
+	public List<TagAndCount> getTopTags (final int countLimit) throws MorriganException {
 		return Collections.emptyList();
 	}
 
 	@Override
-	public Map<String, MediaTag> tagSearch (final String query, final MatchMode mode, final int resLimit) throws MorriganException {
-		return Collections.emptyMap();
+	public List<TagAndCount> tagSearch (final String query, final MatchMode mode, final int resLimit) throws MorriganException {
+		return Collections.emptyList();
 	}
 
 	@Override

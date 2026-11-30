@@ -31,8 +31,8 @@ public interface MediaStorageLayer extends IGenericDbLayer {
 
 	MediaTagClassification addTagClassification (String classificationName) throws DbException;
 	MediaTagClassification getTagClassification (String classificationName) throws DbException;
-	List<MediaTag> getTopTags (int countLimit) throws DbException;
-	Map<String, MediaTag> tagSearch (String query, MatchMode mode, int resLimit) throws DbException;
+	List<TagAndCount> getTopTags (int countLimit) throws DbException;
+	List<TagAndCount> tagSearch (String query, MatchMode mode, int resLimit) throws DbException;
 	boolean hasTagsIncludingDeleted (IDbItem item) throws DbException;
 	boolean hasTag (IDbItem item, String tag, MediaTagType type, MediaTagClassification mtc) throws DbException;
 	List<MediaTag> getTags (IDbItem item, boolean includeDelete) throws DbException;

@@ -40,6 +40,7 @@ import morrigan.model.media.MediaTag;
 import morrigan.model.media.MediaTagType;
 import morrigan.model.media.SortColumn;
 import morrigan.model.media.SortColumn.SortDirection;
+import morrigan.model.media.TagAndCount;
 import morrigan.sqlitewrapper.DbException;
 import morrigan.util.Cache;
 import morrigan.util.HashHelper;
@@ -199,8 +200,8 @@ public class ContentAdaptor {
 	private ContentNode makeDbTagsNode (final String objectId, final ListRefWithTitle mlr, final MediaList db) throws MorriganException {
 		final Container c = makeContainer(localMmdbObjectId(mlr), objectId, mlr.getTitle());
 
-		for (final MediaTag tag : db.getTopTags(MAX_TAGS)) {
-			c.addContainer(makeContainer(objectId, tagObjectId(mlr, tag), tag.getTag()));
+		for (final TagAndCount tag : db.getTopTags(MAX_TAGS)) {
+			c.addContainer(makeContainer(objectId, tagObjectId(mlr, tag.getTag()), tag.getTag().getTag()));
 		}
 		updateContainer(c);
 
