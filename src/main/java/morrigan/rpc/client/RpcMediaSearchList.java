@@ -157,6 +157,9 @@ public class RpcMediaSearchList extends RpcMediaList {
 			case LESS_PLAYED:
 				ret.add(PlaybackOrder.BYSTARTCOUNT);
 				break;
+			case LESS_PLAYED_2:
+				ret.add(PlaybackOrder.BYSTARTCOUNT_EXP);
+				break;
 			default:
 			}
 		}
