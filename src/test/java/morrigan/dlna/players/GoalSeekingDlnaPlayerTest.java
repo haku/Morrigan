@@ -245,7 +245,7 @@ public class GoalSeekingDlnaPlayerTest {
 		return n;
 	}
 
-	private PlayItem makeItem () throws MorriganException, DbException {
+	private PlayItem makeItem () throws Exception {
 		final MediaItem track = this.testDb.addTestTrack();
 		return PlayItem.makeReady(this.testDb, track);
 	}

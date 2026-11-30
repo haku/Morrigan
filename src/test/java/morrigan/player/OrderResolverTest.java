@@ -17,7 +17,6 @@ import com.google.common.collect.Multiset;
 import morrigan.model.exceptions.MorriganException;
 import morrigan.model.media.MediaItem;
 import morrigan.model.media.test.TestMediaDb;
-import morrigan.sqlitewrapper.DbException;
 
 public class OrderResolverTest {
 
@@ -180,7 +179,7 @@ public class OrderResolverTest {
 		}
 	}
 
-	private MediaItem addWithStartCount(final int startCount) throws MorriganException {
+	private MediaItem addWithStartCount(final int startCount) throws Exception {
 		final MediaItem item = this.testDb.addTestTrack();
 		this.testDb.incTrackStartCnt(item, startCount);
 		return item;
@@ -204,7 +203,7 @@ public class OrderResolverTest {
 		}
 	}
 
-	private void addRandomTracks () throws MorriganException, DbException {
+	private void addRandomTracks () throws Exception {
 		for (int i = 0; i < 10 + this.random.nextInt(10); i++) {
 			final MediaItem item = this.testDb.addTestTrack();
 			addRandomTags(item);

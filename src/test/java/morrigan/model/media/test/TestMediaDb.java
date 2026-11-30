@@ -1,6 +1,7 @@
 package morrigan.model.media.test;
 
 import java.io.File;
+import java.io.IOException;
 import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.Date;
@@ -10,6 +11,8 @@ import java.util.Map;
 import java.util.Random;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+
+import org.junit.rules.TemporaryFolder;
 
 import morrigan.model.exceptions.MorriganException;
 import morrigan.model.media.MediaItem;
@@ -33,13 +36,18 @@ public class TestMediaDb extends LocalMediaDb {
 
 	private final List<MediaNode> nodes = new ArrayList<>();
 	private final Map<String, MediaList> childNodes = new HashMap<>();
+	private final TemporaryFolder tmp;
 
 	public static int getTrackNumber() {
 		return newTrackCounter.getAndIncrement();
 	}
 
 	public TestMediaDb () throws DbException, MorriganException {
-		this(NAME + newDbCounter.getAndIncrement());
+		this((TemporaryFolder) null);
+	}
+
+	public TestMediaDb (final TemporaryFolder tmp) throws DbException, MorriganException {
+		this(NAME + newDbCounter.getAndIncrement(), true, tmp);
 	}
 
 	public TestMediaDb (final String name) throws DbException, MorriganException {
@@ -47,10 +55,15 @@ public class TestMediaDb extends LocalMediaDb {
 	}
 
 	public TestMediaDb (final String name, final boolean autoCommit) throws DbException, MorriganException {
+		this(name, autoCommit, null);
+	}
+
+	public TestMediaDb (final String name, final boolean autoCommit, final TemporaryFolder tmp) throws DbException, MorriganException {
 		super(name, new MediaDbConfig(name, null));
 		final DefaultMediaItemFactory itemFactory = new DefaultMediaItemFactory(this);
 		setDbLayer(new MediaSqliteLayer("file:" + name + "?mode=memory&cache=shared", autoCommit, itemFactory));
 		read();
+		this.tmp = tmp;
 	}
 
 	public void addNode(final MediaNode node) {
@@ -76,13 +89,17 @@ public class TestMediaDb extends LocalMediaDb {
 		return this.childNodes.get(id);
 	}
 
-	public MediaItem addTestTrack() throws MorriganException, DbException {
+	public MediaItem addTestTrack() throws MorriganException, DbException, IOException {
 		return addTestTrack(MimeType.MP3);
 	}
 
-	public MediaItem addTestTrack(final MimeType mimeType) throws MorriganException, DbException {
+	public MediaItem addTestTrack(final MimeType mimeType) throws MorriganException, DbException, IOException {
 		final int n = getTrackNumber();
-		return addTestTrack(new File(String.format("some_media_file_%s." + mimeType.getExt(), n)),
+		String filename = String.format("some_media_file_%s." + mimeType.getExt(), n);
+		File file = this.tmp != null
+				? this.tmp.newFile(filename)
+				: new File(filename);
+		return addTestTrack(file,
 				BigInteger.TEN.add(BigInteger.valueOf(2 * n)),
 				BigInteger.TEN.add(BigInteger.valueOf((2 * n) + 1)));
 	}
