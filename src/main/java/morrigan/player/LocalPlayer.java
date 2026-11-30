@@ -125,7 +125,6 @@ public class LocalPlayer extends AbstractPlayer implements Player {
 			LOG.debug("{}: Started to play: {}", getId(), item.getItem().getTitle());
 
 			this.playbackStartTime.set(System.currentTimeMillis());
-			this.schEx.submit(() -> getListeners().currentItemChanged(item));
 			if (playFromPositionMillis <= 0L) this.playbackRecorder.recordStarted(item);
 			this.schEx.submit(() -> saveState());
 		} // END synchronized.
