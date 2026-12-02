@@ -5,7 +5,6 @@ import java.io.IOException;
 import java.util.Date;
 
 import morrigan.model.exceptions.MorriganException;
-import morrigan.util.ChecksumHelper;
 import morrigan.util.MimeType;
 
 public abstract class TranscodeProfile {
@@ -67,16 +66,11 @@ public abstract class TranscodeProfile {
 	}
 
 	protected static File cacheFile (final TranscodeContext context, final TranscodeInput input, final Transcode transcode, final MimeType mimeType) {
-		return cacheFile(context, cacheFileNameWithoutExtension(input.getMediaLocation(), transcode), mimeType);
+		return cacheFile(context, input.cacheKey(transcode), mimeType);
 	}
 
 	protected static File cacheFile (final TranscodeContext context, final String nameWithoutExtension, final MimeType mimeType) {
 		return new File(context.config.getTranscodedDir(), nameWithoutExtension + "." + mimeType.getOutputExt());
-	}
-
-	protected static String cacheFileNameWithoutExtension (final String inputMediaLocation, final Transcode transcode) {
-		// TODO use better hash?
-		return ChecksumHelper.md5(inputMediaLocation).toString(16) + "_" + transcode.getSymbolicName();
 	}
 
 	/**

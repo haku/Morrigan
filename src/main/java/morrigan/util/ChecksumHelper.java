@@ -18,6 +18,18 @@ public final class ChecksumHelper {
 	private ChecksumHelper() {
 	}
 
+
+	public static BigInteger sha1(final String s) {
+		final MessageDigest md = SHA1_FACTORY.get();
+		return new BigInteger(1, md.digest(s.getBytes(StandardCharsets.UTF_8)));
+	}
+
+	public static String sha1String(final BigInteger sha1) {
+		final String s = sha1.toString(16);
+		if (s.length() == 40) return s;
+		return "0".repeat(40 - s.length()) + s;
+	}
+
 	public static ByteBuffer createByteBuffer() {
 		return ByteBuffer.allocateDirect(BUFFERSIZE);
 	}

@@ -160,9 +160,9 @@ public class AudioStreamExtractOrTranscode extends TranscodeProfile {
 	 * @param otherTypes The preferred types, extract existing stream if possible.
 	 */
 	private static MimeType findAudioStreamType (final TranscodeContext context, final TranscodeInput input, final Transcode transcode, final MimeType fallbackType, final Set<MimeType> otherTypes) throws IOException {
-		final String nameWithoutExtension = cacheFileNameWithoutExtension(input.getMediaLocation(), transcode);
+		final String nameWithoutExtension = input.cacheKey(transcode);
 
-		// Check for existing transcode.
+		// Check for existing transcodes.
 		if (cacheFile(context, nameWithoutExtension, fallbackType).exists()) {
 			return fallbackType;
 		}

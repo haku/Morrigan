@@ -27,6 +27,13 @@ public class ChecksumHelperTest {
 	@Rule public TemporaryFolder tmp = new TemporaryFolder();
 
 	@Test
+	public void itZeroPadsSha1Strings() throws Exception {
+		assertEquals("356a192b7913b04c54574d18c28d46e6395428ab", ChecksumHelper.sha1String(ChecksumHelper.sha1("1")));
+		assertEquals("0ade7c2cf97f75d009975f4d720d1fa6c19f4897", ChecksumHelper.sha1String(ChecksumHelper.sha1("9")));
+		assertEquals("00078f66cd4321af437c7d9486bacb3b3b187328", ChecksumHelper.sha1String(ChecksumHelper.sha1("6117")));
+	}
+
+	@Test
 	public void itMd5AString() throws Exception {
 		for (int i = 0; i < 5; i++) {
 			assertEquals(FOOBAR_MD5, ChecksumHelper.md5("foobar").toString(16));
