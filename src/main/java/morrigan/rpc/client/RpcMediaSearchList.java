@@ -178,6 +178,8 @@ public class RpcMediaSearchList extends RpcMediaList {
 		final ChooseMediaRequest.Builder req = ChooseMediaRequest.newBuilder()
 				.setQuery(this.listRef.getSearch())
 				.setCount(1);
+		if (this.ri.getCollectionName() != null) req.setCollectionName(this.ri.getCollectionName());
+
 		switch (order) {
 		case RANDOM:
 			req.setMethod(ChooseMethod.RANDOM);
@@ -187,6 +189,9 @@ public class RpcMediaSearchList extends RpcMediaList {
 			break;
 		case BYSTARTCOUNT:
 			req.setMethod(ChooseMethod.LESS_PLAYED);
+			break;
+		case BYSTARTCOUNT_EXP:
+			req.setMethod(ChooseMethod.LESS_PLAYED_2);
 			break;
 		default:
 			throw new IllegalArgumentException("Unsupported method: " + order);

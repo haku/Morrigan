@@ -13,6 +13,7 @@ import faecommon.rpc.RpcTarget;
 import faecommon.rpc.RpcTarget.RpcConfigException;
 import morrigan.Args;
 import morrigan.Args.ArgsException;
+import morrigan.Args.RemoteArgs;
 
 public class MnRemoteInstances {
 
@@ -20,24 +21,23 @@ public class MnRemoteInstances {
 
 	public static List<RemoteInstance> fromArgs(final Args args) throws ArgsException {
 		final Map<String, RemoteInstance> ret = new HashMap<>();
-		for (final String rawArg : args.getRemotes()) {
-			final int x = rawArg.indexOf('|');
-			if (x < 0) throw new ArgsException("Invalid remote: " + rawArg);
+		for (final RemoteArgs arg : args.getRemotes()) {
 
-			final String url = rawArg.substring(0,  x);
-			final String identifier = rawArg.substring(x + 1);
-			if (StringUtils.isBlank(url)) throw new ArgsException("Invalid URL: " + rawArg);
-			if (StringUtils.isBlank(identifier)) throw new ArgsException("Invalid identifier: " + rawArg);
-			if (!IDENTIFIER_PATTERN.matcher(identifier).find()) throw new ArgsException("Invalid identifier: " + rawArg);
+			if (StringUtils.isBlank(arg.getUrl())) throw new ArgsException("Invalid remote URL: " + arg.getUrl());
+
+			if (StringUtils.isBlank(arg.getLocalName())) throw new ArgsException("Invalid or missing remote name: " + arg.getLocalName());
+			if (!IDENTIFIER_PATTERN.matcher(arg.getLocalName()).find()) throw new ArgsException("Invalid remote name: " + arg.getLocalName());
+
+			if (arg.getCollectionName() != null && arg.getCollectionName().length() < 1) throw new ArgsException("Invalid remote collection: " + arg.getCollectionName());
 
 			RpcTarget target;
 			try {
-				target = RpcTarget.fromHttpUrl(url);
+				target = RpcTarget.fromHttpUrl(arg.getUrl());
 			}
 			catch (final RpcConfigException e) {
 				throw new ArgsException(e.getMessage());
 			}
-			if (ret.put(identifier, new RemoteInstance(identifier, target)) != null) throw new ArgsException("Duplicate identifier: " + identifier);
+			if (ret.put(arg.getLocalName(), new RemoteInstance(arg.getLocalName(), target, arg.getCollectionName())) != null) throw new ArgsException("Duplicate remote name: " + arg.getLocalName());
 		}
 		return new ArrayList<>(ret.values());
 	}

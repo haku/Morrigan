@@ -8,10 +8,12 @@ public class RemoteInstance {
 
 	private final String localIdentifier;
 	private final RpcTarget target;
+	private final String collectionName;
 
-	public RemoteInstance(final String localIdentifier, final RpcTarget target) {
+	public RemoteInstance(final String localIdentifier, final RpcTarget target, final String collectionName) {
 		this.localIdentifier = localIdentifier;
 		this.target = target;
+		this.collectionName = collectionName;
 	}
 
 	public String getLocalIdentifier() {
@@ -22,14 +24,18 @@ public class RemoteInstance {
 		return this.target;
 	}
 
+	public String getCollectionName() {
+		return this.collectionName;
+	}
+
 	@Override
 	public String toString() {
-		return String.format("RemoteInstance{%s, %s}", this.localIdentifier, this.target);
+		return String.format("RemoteInstance{%s, %s, %s}", this.localIdentifier, this.target, this.collectionName);
 	}
 
 	@Override
 	public int hashCode() {
-		return Objects.hash(this.localIdentifier, this.target);
+		return Objects.hash(this.localIdentifier, this.target, this.collectionName);
 	}
 
 	@Override
@@ -39,7 +45,8 @@ public class RemoteInstance {
 		if (!(obj instanceof RemoteInstance)) return false;
 		final RemoteInstance that = (RemoteInstance) obj;
 		return Objects.equals(this.target, that.target)
-				&& Objects.equals(this.localIdentifier, that.localIdentifier);
+				&& Objects.equals(this.localIdentifier, that.localIdentifier)
+				&& Objects.equals(this.collectionName, that.collectionName);
 	}
 
 }

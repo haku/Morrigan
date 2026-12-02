@@ -12,6 +12,7 @@ import org.kohsuke.args4j.Option;
 public class Args {
 
 	private List<ServerPlayerArgs> serverPlayers = new ArrayList<>();
+	private List<RemoteArgs> remotes = new ArrayList<>();
 
 	@Option(name = "--configpath", usage = "Path to config directory, defaults to $HOME/.morrigan", metaVar = "PATH") private String configPath;
 
@@ -27,11 +28,6 @@ public class Args {
 	@Option(name = "--sshinterface",
 			usage = "Hostname or IP address of interface to bind to, supersedes --interface for ssh.  Can use more than once.")
 	private List<String> sshIfaces;
-
-	@Option(name = "--remote",
-			usage = "HTTP(S) address of remote instance and local identifier separated by |.",
-			metaVar = "https://example.com/|my-rpc-remote-name")
-	private List<String> remotes;
 
 	@Option(name = "--vlcdiscovery", usage = "Use VLC discovery to find renderers.") private boolean vlcDiscovery;
 
@@ -49,6 +45,61 @@ public class Args {
 		checkServerPlayerExists();
 		this.serverPlayers.get(this.serverPlayers.size() - 1).addVlcArg(arg);
 	}
+
+
+	@Option(name = "--remote",
+			usage = "HTTP(S) address of remote instance.  Follow with --remote-* args to set name and optional collection.",
+			metaVar = "https://example.com/")
+	private void addRemote(final String url) {
+		this.remotes.add(new RemoteArgs(url));
+	}
+
+	@Option(name = "--remote-name", metaVar = "my-rpc-remote-name", usage = "Set UI name for remote.")
+	private void setRemoteName(final String name) throws ArgsException {
+		checkRemoteExists();
+		this.remotes.get(this.remotes.size() - 1).localName = name;
+	}
+
+	@Option(name = "--remote-collection", metaVar = "My Collection", usage = "Set collection name to filter remote by (optional).")
+	private void setRemoteCollection(final String collectionName) throws ArgsException {
+		checkRemoteExists();
+		this.remotes.get(this.remotes.size() - 1).collectionName = collectionName;
+	}
+
+	private void checkRemoteExists() throws ArgsException {
+		if (this.remotes.size() < 1) throw new ArgsException("--remote-* arg must be after a --remote arg.");
+	}
+
+	public List<RemoteArgs> getRemotes() {
+		if (this.remotes == null) return Collections.emptyList();
+		return this.remotes;
+	}
+
+	public static class RemoteArgs {
+		private final String url;
+		private String localName;
+		private String collectionName;
+
+		public RemoteArgs(final String url) {
+			this.url = url;
+		}
+		public RemoteArgs(final String url, String localName, String collectionName) {
+			this.url = url;
+			this.localName = localName;
+			this.collectionName = collectionName;
+		}
+
+		public String getUrl() {
+			return this.url;
+		}
+		public String getLocalName() {
+			return this.localName;
+		}
+		public String getCollectionName() {
+			return this.collectionName;
+		}
+	}
+
 
 	public String getConfigPath() {
 		return this.configPath;
@@ -113,11 +164,6 @@ public class Args {
 
 	public boolean isPrintAccessLog() {
 		return this.printAccessLog;
-	}
-
-	public List<String> getRemotes() {
-		if (this.remotes == null) return Collections.emptyList();
-		return this.remotes;
 	}
 
 	public boolean isVlcDiscovery() {

@@ -30,6 +30,7 @@ import mediatoad.rpc.MediaToadProto.TagChange;
 import mediatoad.rpc.MediaToadProto.TagSearchMode;
 import mediatoad.rpc.MediaToadProto.TopTagsReply;
 import mediatoad.rpc.MediaToadProto.TopTagsRequest;
+import mediatoad.rpc.MediaToadProto.TopTagsRequest.Builder;
 import mediatoad.rpc.MediaToadProto.UpdateExcludedRequest;
 import mediatoad.rpc.MediaToadProto.UpdateTagsRequest;
 import morrigan.dlna.extcd.MetadataStorage;
@@ -212,6 +213,7 @@ public abstract class RpcMediaList extends EphemeralMediaList {
 		final SearchRequest.Builder req = SearchRequest.newBuilder()
 				.setQuery(modTerm)
 				.setMaxResults(maxResults);
+		if (this.ri.getCollectionName() != null) req.setCollectionName(this.ri.getCollectionName());
 
 		if (sortColumns != null) {
 			for (int i = 0; i < sortColumns.length; i++) {
@@ -338,7 +340,9 @@ public abstract class RpcMediaList extends EphemeralMediaList {
 	@Override
 	public List<TagAndCount> getTopTags(final int countLimit) throws MorriganException {
 		try {
-			final TopTagsReply resp = blockingStub().topTags(TopTagsRequest.newBuilder().build());
+			final Builder req = TopTagsRequest.newBuilder();
+			if (this.ri.getCollectionName() != null) req.setCollectionName(this.ri.getCollectionName());
+			final TopTagsReply resp = blockingStub().topTags(req.build());
 			return rpcTagAndCountToMn(resp.getTagList());
 		}
 		catch (final StatusRuntimeException e) {
