@@ -217,31 +217,9 @@ public abstract class RpcMediaList extends EphemeralMediaList {
 		if (sortColumns != null) {
 			for (int i = 0; i < sortColumns.length; i++) {
 				final MediaToadProto.SortDirection dir = direction(sortDirections[i]);
-				switch (sortColumns[i]) {
-				case UNSPECIFIED:
-					req.addSortBy(SortBy.newBuilder().setSortField(SortField.UNSPECIFIED_ORDER).setDirection(dir).build());
-					break;
-				case FILE_PATH:
-					req.addSortBy(SortBy.newBuilder().setSortField(SortField.FILE_PATH).setDirection(dir).build());
-					break;
-				case DATE_ADDED:
-					req.addSortBy(SortBy.newBuilder().setSortField(SortField.DATE_ADDED).setDirection(dir).build());
-					break;
-				case DURATION:
-					req.addSortBy(SortBy.newBuilder().setSortField(SortField.DURATION).setDirection(dir).build());
-					break;
-				case DATE_LAST_PLAYED:
-					req.addSortBy(SortBy.newBuilder().setSortField(SortField.LAST_PLAYED).setDirection(dir).build());
-					break;
-				case START_COUNT:
-					req.addSortBy(SortBy.newBuilder().setSortField(SortField.PLAYBACK_STARTED).setDirection(dir).build());
-					break;
-				case END_COUNT:
-					req.addSortBy(SortBy.newBuilder().setSortField(SortField.PLAYBACK_COMPLETED).setDirection(dir).build());
-					break;
-				default:
-					throw new DbException("Unsupported sort column: " + sortColumns[i]);
-				}
+				final SortField sf = EnumMapper.SORT_MN_TO_RPC.get(sortColumns[i]);
+				if (sf == null) throw new DbException("Unsupported sort column: " + sortColumns[i]);
+				req.addSortBy(SortBy.newBuilder().setSortField(sf).setDirection(dir).build());
 			}
 		}
 

@@ -63,18 +63,8 @@ public class RpcMediaSearchList extends RpcMediaList {
 
 		final List<SortColumn> ret = new ArrayList<>();
 		for (final SortField sf : about.getSupportedSortFieldList()) {
-			switch (sf) {
-			case FILE_PATH:
-				ret.add(SortColumn.FILE_PATH);
-				break;
-			case DATE_ADDED:
-				ret.add(SortColumn.DATE_ADDED);
-				break;
-			case DURATION:
-				ret.add(SortColumn.DURATION);
-				break;
-			default:
-			}
+			final SortColumn sc = EnumMapper.SORT_RPC_TO_MN.get(sf);
+			if (sc != null) ret.add(sc);
 		}
 		if (ret.size() < 1) ret.add(SortColumn.UNSPECIFIED);
 		this.supportSortColumns = ret;
@@ -145,21 +135,8 @@ public class RpcMediaSearchList extends RpcMediaList {
 
 		final List<PlaybackOrder> ret = new ArrayList<>();
 		for (final ChooseMethod cm : about.getSupportedChooseMethodList()) {
-			switch (cm) {
-			case RANDOM:
-				ret.add(PlaybackOrder.RANDOM);
-				break;
-			case LESS_RECENT:
-				ret.add(PlaybackOrder.BYLASTPLAYED);
-				break;
-			case LESS_PLAYED:
-				ret.add(PlaybackOrder.BYSTARTCOUNT);
-				break;
-			case LESS_PLAYED_2:
-				ret.add(PlaybackOrder.BYSTARTCOUNT_EXP);
-				break;
-			default:
-			}
+			final PlaybackOrder po = EnumMapper.ORDER_RPC_TO_MN.get(cm);
+			if (po != null) ret.add(po);
 		}
 		if (ret.size() < 1) ret.add(PlaybackOrder.UNSPECIFIED);
 		this.supportChooseMethods = ret;
@@ -179,22 +156,9 @@ public class RpcMediaSearchList extends RpcMediaList {
 				.setCount(1);
 		if (this.ri.getCollectionName() != null) req.setCollectionName(this.ri.getCollectionName());
 
-		switch (order) {
-		case RANDOM:
-			req.setMethod(ChooseMethod.RANDOM);
-			break;
-		case BYLASTPLAYED:
-			req.setMethod(ChooseMethod.LESS_RECENT);
-			break;
-		case BYSTARTCOUNT:
-			req.setMethod(ChooseMethod.LESS_PLAYED);
-			break;
-		case BYSTARTCOUNT_EXP:
-			req.setMethod(ChooseMethod.LESS_PLAYED_2);
-			break;
-		default:
-			throw new IllegalArgumentException("Unsupported method: " + order);
-		}
+		final ChooseMethod cm = EnumMapper.ORDER_MN_TO_RPC.get(order);
+		if (cm == null) throw new IllegalArgumentException("Unsupported method: " + order);
+		req.setMethod(cm);
 
 		try {
 			final ChooseMediaReply resp = blockingStub().chooseMedia(req.build());
