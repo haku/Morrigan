@@ -18,7 +18,6 @@ import mediatoad.rpc.MediaToadProto;
 import mediatoad.rpc.MediaToadProto.ListNodeReply;
 import mediatoad.rpc.MediaToadProto.ListNodeRequest;
 import mediatoad.rpc.MediaToadProto.MediaTag;
-import morrigan.dlna.extcd.MetadataStorage;
 import morrigan.model.media.ListRef;
 import morrigan.model.media.MediaItem;
 import morrigan.player.PlaybackOrder;
@@ -35,15 +34,14 @@ public class RpcMediaNodeListTest {
 		final RpcClient rpcClient = mock(RpcClient.class);
 		final RpcItemCache itemCache = new RpcItemCache();
 		this.blockingStub = mock(MediaBlockingStub.class);
-		final MetadataStorage metadataStorage = mock(MetadataStorage.class);
 		when(ri.getLocalIdentifier()).thenReturn("target");
 		when(rpcClient.getMediaBlockingStub("target")).thenReturn(this.blockingStub);
-		this.undertest = new RpcMediaNodeList(ref, "title", ri, rpcClient, itemCache, null, metadataStorage);
+		this.undertest = new RpcMediaNodeList(ref, "title", ri, rpcClient, itemCache, null);
 	}
 
 	@Test
 	public void itImplementsEquals() throws Exception {
-		final RpcMediaNodeList other = new RpcMediaNodeList(this.undertest.getListRef(), "whatever", null, null, null, null, null);
+		final RpcMediaNodeList other = new RpcMediaNodeList(this.undertest.getListRef(), "whatever", null, null, null, null);
 		assertEquals(other, this.undertest);
 	}
 

@@ -15,7 +15,6 @@ import mediatoad.rpc.MediaToadProto;
 import mediatoad.rpc.MediaToadProto.ListNodeReply;
 import mediatoad.rpc.MediaToadProto.ListNodeRequest;
 import mediatoad.rpc.MediaToadProto.ListNodeRequest.Builder;
-import morrigan.dlna.extcd.MetadataStorage;
 import morrigan.model.exceptions.MorriganException;
 import morrigan.model.media.AbstractItem;
 import morrigan.model.media.ListRef;
@@ -34,9 +33,8 @@ public class RpcMediaNodeList extends RpcMediaList {
 			final RemoteInstance ri,
 			final RpcClient rpcClient,
 			final RpcItemCache itemCache,
-			final RpcContentServlet rpcContentServer,
-			final MetadataStorage storage) {
-		super(listRef, ri, rpcClient, itemCache, rpcContentServer, storage);
+			final RpcContentServlet rpcContentServer) {
+		super(listRef, ri, rpcClient, itemCache, rpcContentServer);
 		this.title = title;
 	}
 

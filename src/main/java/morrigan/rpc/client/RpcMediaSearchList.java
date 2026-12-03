@@ -13,7 +13,6 @@ import mediatoad.rpc.MediaToadProto.ChooseMediaReply;
 import mediatoad.rpc.MediaToadProto.ChooseMediaRequest;
 import mediatoad.rpc.MediaToadProto.ChooseMethod;
 import mediatoad.rpc.MediaToadProto.SortField;
-import morrigan.dlna.extcd.MetadataStorage;
 import morrigan.model.exceptions.MorriganException;
 import morrigan.model.media.AbstractItem;
 import morrigan.model.media.ListRef;
@@ -37,9 +36,8 @@ public class RpcMediaSearchList extends RpcMediaList {
 			final RemoteInstance ri,
 			final RpcClient rpcClient,
 			final RpcItemCache itemCache,
-			final RpcContentServlet rpcContentServer,
-			final MetadataStorage metadataStorage) {
-		super(listRef, ri, rpcClient, itemCache, rpcContentServer, metadataStorage);
+			final RpcContentServlet rpcContentServer) {
+		super(listRef, ri, rpcClient, itemCache, rpcContentServer);
 	}
 
 	@Override

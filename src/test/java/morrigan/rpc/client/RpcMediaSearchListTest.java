@@ -22,7 +22,6 @@ import mediatoad.rpc.MediaToadProto.AboutRequest;
 import mediatoad.rpc.MediaToadProto.SearchReply;
 import mediatoad.rpc.MediaToadProto.SearchRequest;
 import mediatoad.rpc.MediaToadProto.SortField;
-import morrigan.dlna.extcd.MetadataStorage;
 import morrigan.model.media.ListRef;
 import morrigan.model.media.SortColumn;
 
@@ -38,16 +37,15 @@ public class RpcMediaSearchListTest {
 		final RpcClient rpcClient = mock(RpcClient.class);
 		final RpcItemCache itemCache = new RpcItemCache();
 		final RpcContentServlet contentServer = mock(RpcContentServlet.class);
-		final MetadataStorage metadataStorage = mock(MetadataStorage.class);
 		this.blockingStub = mock(MediaBlockingStub.class);
 		when(ri.getLocalIdentifier()).thenReturn("target");
 		when(rpcClient.getMediaBlockingStub("target")).thenReturn(this.blockingStub);
-		this.undertest = new RpcMediaSearchList(ref, ri, rpcClient, itemCache, contentServer, metadataStorage);
+		this.undertest = new RpcMediaSearchList(ref, ri, rpcClient, itemCache, contentServer);
 	}
 
 	@Test
 	public void itImplementsEquals() throws Exception {
-		final RpcMediaSearchList other = new RpcMediaSearchList(this.undertest.getListRef(), null, null, null, null, null);
+		final RpcMediaSearchList other = new RpcMediaSearchList(this.undertest.getListRef(), null, null, null, null);
 		assertEquals(other, this.undertest);
 	}
 

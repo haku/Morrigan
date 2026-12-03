@@ -91,7 +91,7 @@ public class PlayerStateStorageTest {
 				.setId("real-rpc-id")
 				.setTitle("real rpc item")
 				.build();
-		final MediaItem rpcMediItem = new RpcMediaItem(rpcItem, Metadata.EMPTY);
+		final MediaItem rpcMediItem = new RpcMediaItem(rpcItem);
 
 		// test with real DidlItem instance.
 		final MediaList dlnaMediaList = mock(ContentDirectoryDb.class);

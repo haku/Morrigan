@@ -7,7 +7,7 @@ import java.util.Objects;
 import java.util.concurrent.TimeUnit;
 
 import mediatoad.rpc.MediaToadProto.MediaItem;
-import morrigan.dlna.extcd.Metadata;
+import mediatoad.rpc.MediaToadProto.MediaItem.Builder;
 import morrigan.model.exceptions.MorriganException;
 import morrigan.model.media.EphemeralItem;
 import morrigan.model.media.ItemTags;
@@ -17,16 +17,14 @@ import morrigan.model.media.internal.ItemTagsImpl;
 public class RpcMediaItem extends EphemeralItem {
 
 	private final MediaItem rpcItem;
-	private final Metadata metadata;
 	private final List<MediaTag> tags;
 
-	public RpcMediaItem(final MediaItem rpcItem, final Metadata metadata) {
-		this(rpcItem, metadata, RpcTag.convertTags(rpcItem.getTagList()));
+	public RpcMediaItem(final MediaItem rpcItem) {
+		this(rpcItem, RpcTag.convertTags(rpcItem.getTagList()));
 	}
 
-	public RpcMediaItem(final MediaItem rpcItem, final Metadata metadata, final List<MediaTag> tags) {
+	public RpcMediaItem(final MediaItem rpcItem, final List<MediaTag> tags) {
 		this.rpcItem = rpcItem;
-		this.metadata = metadata;
 		this.tags = tags;
 	}
 
@@ -94,6 +92,22 @@ public class RpcMediaItem extends EphemeralItem {
 	}
 
 	@Override
+	public Date getDateLastPlayed() {
+		if (!this.rpcItem.hasLastPlayedMillis()) return null;
+		return new Date(this.rpcItem.getLastPlayedMillis());
+	}
+
+	@Override
+	public long getStartCount() {
+		return this.rpcItem.getStartCount();
+	}
+
+	@Override
+	public long getEndCount() {
+		return this.rpcItem.getCompleteCount();
+	}
+
+	@Override
 	public boolean isPlayable() {
 		final String mt = getMimeType();
 		if (mt == null) return false;
@@ -153,39 +167,29 @@ public class RpcMediaItem extends EphemeralItem {
 	public RpcMediaItem withTag(final MediaTag newTag) {
 		final ArrayList<MediaTag> newTags = new ArrayList<>(this.tags);
 		newTags.add(newTag);
-		return new RpcMediaItem(this.rpcItem, this.metadata, newTags);
+		return new RpcMediaItem(this.rpcItem, newTags);
 	}
 
 	public RpcMediaItem withoutTag(final MediaTag rmTag) {
 		final ArrayList<MediaTag> newTags = new ArrayList<>(this.tags);
 		newTags.remove(rmTag);
 		if (newTags.size() == this.tags.size()) throw new IllegalArgumentException("Failed to remove tag: " + rmTag + " from: " + newTags);
-		return new RpcMediaItem(this.rpcItem, this.metadata, newTags);
+		return new RpcMediaItem(this.rpcItem, newTags);
 	}
 
 	public RpcMediaItem withEnabled(final boolean value) {
 		final MediaItem newItem = MediaItem.newBuilder(this.rpcItem)
 				.setExcluded(value)
 				.build();
-		return new RpcMediaItem(newItem, this.metadata, this.tags);
+		return new RpcMediaItem(newItem, this.tags);
 	}
 
-//	- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-//	Persisted metadata.
-
-	@Override
-	public Date getDateLastPlayed () {
-		return this.metadata.getDateLastPlayed();
-	}
-
-	@Override
-	public long getStartCount () {
-		return this.metadata.getStartCount();
-	}
-
-	@Override
-	public long getEndCount () {
-		return this.metadata.getEndCount();
+	public RpcMediaItem withPlayback(final boolean completed, final long startTime) {
+		final Builder builder = MediaItem.newBuilder(this.rpcItem)
+				.setStartCount(this.rpcItem.getStartCount() + 1)
+				.setLastPlayedMillis(startTime);
+		if (completed) builder.setCompleteCount(this.rpcItem.getCompleteCount() + 1);
+		return new RpcMediaItem(builder.build(), this.tags);
 	}
 
 }
