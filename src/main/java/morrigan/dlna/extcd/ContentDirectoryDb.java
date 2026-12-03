@@ -213,7 +213,7 @@ public class ContentDirectoryDb extends EphemeralMediaList {
 	}
 
 	@Override
-	public void incTrackEndCnt (final MediaItem item, final boolean completed, final long startTime) throws MorriganException {
+	public void incTrackEndCnt (final MediaItem item, final boolean completed, final long startTimeMillis) throws MorriganException {
 		this.storage.incTrackEndCnt(item);
 	}
 

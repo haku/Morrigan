@@ -55,7 +55,7 @@ final class WatcherTask implements Runnable {
 
 	private final AtomicBoolean trackStarted = new AtomicBoolean(false);
 	private final AtomicBoolean trackEnded = new AtomicBoolean(false);
-	private volatile long startTime = 0L;
+	private volatile long startTimeMillis = 0L;
 
 	private volatile long lastElapsedSeconds = -1;
 	private volatile long lastDurationSeconds = -1;
@@ -187,7 +187,7 @@ final class WatcherTask implements Runnable {
 
 	private void callStartOfTrack () {
 		if (this.trackStarted.compareAndSet(false, true)) {
-			this.startTime = System.currentTimeMillis();
+			this.startTimeMillis = System.currentTimeMillis();
 			this.playbackRecorder.recordStarted(this.item);
 		}
 	}
@@ -196,7 +196,7 @@ final class WatcherTask implements Runnable {
 		if (!this.trackStarted.get()) return;
 
 		if (this.trackEnded.compareAndSet(false, true)) {
-			this.playbackRecorder.recordCompleted(this.item, completed, this.startTime);
+			this.playbackRecorder.recordCompleted(this.item, completed, this.startTimeMillis);
 		}
 	}
 

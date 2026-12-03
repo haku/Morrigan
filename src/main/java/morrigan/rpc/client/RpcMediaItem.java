@@ -184,10 +184,10 @@ public class RpcMediaItem extends EphemeralItem {
 		return new RpcMediaItem(newItem, this.tags);
 	}
 
-	public RpcMediaItem withPlayback(final boolean completed, final long startTime) {
+	public RpcMediaItem withPlayback(final boolean completed, final long startTimeMillis) {
 		final Builder builder = MediaItem.newBuilder(this.rpcItem)
 				.setStartCount(this.rpcItem.getStartCount() + 1)
-				.setLastPlayedMillis(startTime);
+				.setLastPlayedMillis(startTimeMillis);
 		if (completed) builder.setCompleteCount(this.rpcItem.getCompleteCount() + 1);
 		return new RpcMediaItem(builder.build(), this.tags);
 	}

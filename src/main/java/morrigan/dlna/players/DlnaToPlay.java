@@ -53,13 +53,13 @@ class DlnaToPlay {
 
 	private final AtomicBoolean trackStarted = new AtomicBoolean(false);
 	private final AtomicBoolean trackEnded = new AtomicBoolean(false);
-	private volatile long startTime = 0L;
+	private volatile long startTimeMillis = 0L;
 
 	public void recordStartOfTrack() {
 		if (this.trackStarted.compareAndSet(false, true)) {
-			this.startTime = System.currentTimeMillis();
+			this.startTimeMillis = System.currentTimeMillis();
 
-			// used when restoring player state.  in such a case startTime will be wrong but best we can do here.
+			// used when restoring player state.  in such a case startTimeMillis will be wrong but best we can do here.
 			if (!this.doNotRecordStart) this.playbackRecorder.recordStarted(this.item);
 		}
 	}
@@ -68,7 +68,7 @@ class DlnaToPlay {
 		if (!this.trackStarted.get()) return;
 
 		if (this.trackEnded.compareAndSet(false, true)) {
-			this.playbackRecorder.recordCompleted(this.item, completed, this.startTime);
+			this.playbackRecorder.recordCompleted(this.item, completed, this.startTimeMillis);
 		}
 	}
 

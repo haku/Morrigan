@@ -30,11 +30,11 @@ public class PlaybackRecorder {
 		}, 5, TimeUnit.SECONDS);
 	}
 
-	public void recordCompleted(final PlayItem playItem, final boolean completed, final long startTime) {
+	public void recordCompleted(final PlayItem playItem, final boolean completed, final long startTimeMillis) {
 		this.schEx.schedule(() -> {
 			try {
-				playItem.getList().incTrackEndCnt(playItem.getItem(), completed, startTime);
-				LOG.info("recordCompleted: {} completed={} startTime={}", playItem, completed, startTime);
+				playItem.getList().incTrackEndCnt(playItem.getItem(), completed, startTimeMillis);
+				LOG.info("recordCompleted: {} completed={} startTimeMillis={}", playItem, completed, startTimeMillis);
 			}
 			catch (MorriganException e) {
 				LOG.info("Failed to record track completed: " + ErrorHelper.getCauseTrace(e));

@@ -400,17 +400,17 @@ public abstract class RpcMediaList extends EphemeralMediaList {
 	}
 
 	@Override
-	public void incTrackEndCnt(final MediaItem item, final boolean completed, final long startTime) throws MorriganException {
+	public void incTrackEndCnt(final MediaItem item, final boolean completed, final long startTimeMillis) throws MorriganException {
 		final MediaItem latestItem = this.itemCache.getForId(item.getId());
 		if (latestItem == null) throw new IllegalStateException("Not in cache: " + item.getId());
 		try {
 			blockingStub().recordPlayback(RecordPlaybackRequest.newBuilder()
 					.setId(item.getRemoteId())
 					.setCompleted(completed)
-					.setStartTimeMillis(startTime)
+					.setStartTimeMillis(startTimeMillis)
 					.build());
 
-			this.itemCache.put(((RpcMediaItem) latestItem).withPlayback(completed, startTime));
+			this.itemCache.put(((RpcMediaItem) latestItem).withPlayback(completed, startTimeMillis));
 		}
 		catch (final StatusRuntimeException e) {
 			throw new MorriganException("recordPlayback() RPC failed: " + e.toString(), e);

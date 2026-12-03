@@ -695,7 +695,7 @@ public abstract class AbstractMediaDb extends AbstractMediaList implements Media
 	}
 
 	@Override
-	public void incTrackEndCnt (final MediaItem track, final boolean completed, final long startTime) throws MorriganException {
+	public void incTrackEndCnt (final MediaItem track, final boolean completed, final long startTimeMillis) throws MorriganException {
 		if (!completed) return;
 
 		MediaTrackListHelper.incTrackEndCnt(this, track);

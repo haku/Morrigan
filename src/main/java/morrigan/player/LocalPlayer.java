@@ -22,7 +22,7 @@ public class LocalPlayer extends AbstractPlayer implements Player {
 	private static final Logger LOG = LoggerFactory.getLogger(LocalPlayer.class);
 
 	private final PlaybackEngineFactory playbackEngineFactory;
-	private final AtomicLong playbackStartTime = new AtomicLong();
+	private final AtomicLong playbackStartTimeMillis = new AtomicLong();
 
 	public LocalPlayer(
 			final String id,
@@ -124,7 +124,7 @@ public class LocalPlayer extends AbstractPlayer implements Player {
 			this._currentTrackDuration = engine.getDuration();
 			LOG.debug("{}: Started to play: {}", getId(), item.getItem().getTitle());
 
-			this.playbackStartTime.set(System.currentTimeMillis());
+			this.playbackStartTimeMillis.set(System.currentTimeMillis());
 			if (playFromPositionMillis <= 0L) this.playbackRecorder.recordStarted(item);
 			this.schEx.submit(() -> saveState());
 		} // END synchronized.
@@ -243,9 +243,9 @@ public class LocalPlayer extends AbstractPlayer implements Player {
 	}
 
 	private void recordPlaybackOver(final PlayItem item, final boolean completed) {
-		final long startTime = this.playbackStartTime.getAndSet(0L);
-		if (startTime <= 0L) return;
-		this.playbackRecorder.recordCompleted(item, completed, startTime);
+		final long startTimeMillis = this.playbackStartTimeMillis.getAndSet(0L);
+		if (startTimeMillis <= 0L) return;
+		this.playbackRecorder.recordCompleted(item, completed, startTimeMillis);
 	}
 
 	@Override
