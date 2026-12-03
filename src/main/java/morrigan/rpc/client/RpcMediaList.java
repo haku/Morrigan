@@ -30,7 +30,6 @@ import mediatoad.rpc.MediaToadProto.TagChange;
 import mediatoad.rpc.MediaToadProto.TagSearchMode;
 import mediatoad.rpc.MediaToadProto.TopTagsReply;
 import mediatoad.rpc.MediaToadProto.TopTagsRequest;
-import mediatoad.rpc.MediaToadProto.TopTagsRequest.Builder;
 import mediatoad.rpc.MediaToadProto.UpdateExcludedRequest;
 import mediatoad.rpc.MediaToadProto.UpdateTagsRequest;
 import morrigan.model.exceptions.MorriganException;
@@ -311,7 +310,7 @@ public abstract class RpcMediaList extends EphemeralMediaList {
 	@Override
 	public List<TagAndCount> getTopTags(final int countLimit) throws MorriganException {
 		try {
-			final Builder req = TopTagsRequest.newBuilder();
+			final TopTagsRequest.Builder req = TopTagsRequest.newBuilder();
 			if (this.ri.getCollectionName() != null) req.setCollectionName(this.ri.getCollectionName());
 			final TopTagsReply resp = blockingStub().topTags(req.build());
 			return rpcTagAndCountToMn(resp.getTagList());

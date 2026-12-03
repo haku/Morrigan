@@ -7,7 +7,6 @@ import java.util.Objects;
 import java.util.concurrent.TimeUnit;
 
 import mediatoad.rpc.MediaToadProto.MediaItem;
-import mediatoad.rpc.MediaToadProto.MediaItem.Builder;
 import morrigan.model.exceptions.MorriganException;
 import morrigan.model.media.EphemeralItem;
 import morrigan.model.media.ItemTags;
@@ -185,7 +184,7 @@ public class RpcMediaItem extends EphemeralItem {
 	}
 
 	public RpcMediaItem withPlayback(final boolean completed, final long startTimeMillis) {
-		final Builder builder = MediaItem.newBuilder(this.rpcItem)
+		final MediaItem.Builder builder = MediaItem.newBuilder(this.rpcItem)
 				.setStartCount(this.rpcItem.getStartCount() + 1)
 				.setLastPlayedMillis(startTimeMillis);
 		if (completed) builder.setCompleteCount(this.rpcItem.getCompleteCount() + 1);

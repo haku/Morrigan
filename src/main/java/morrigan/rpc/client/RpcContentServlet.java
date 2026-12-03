@@ -28,7 +28,6 @@ import mediatoad.rpc.MediaToadProto.HasMediaRequest;
 import mediatoad.rpc.MediaToadProto.MediaItem;
 import mediatoad.rpc.MediaToadProto.ReadMediaReply;
 import mediatoad.rpc.MediaToadProto.ReadMediaRequest;
-import mediatoad.rpc.MediaToadProto.ReadMediaRequest.Builder;
 import morrigan.player.contentproxy.ContentServer;
 
 public class RpcContentServlet implements ContentServer {
@@ -98,7 +97,7 @@ public class RpcContentServlet implements ContentServer {
 		// TODO convert StatusRuntimeException to 404, etc.
 		// TODO better timeout / deadline handling.
 
-		final Builder rpcReq = ReadMediaRequest.newBuilder().setId(itemId);
+		final ReadMediaRequest.Builder rpcReq = ReadMediaRequest.newBuilder().setId(itemId);
 		if (rpcRanges != null && rpcRanges.size() > 0) rpcReq.addAllRange(rpcRanges);
 
 		try (final CancellableContext context = Context.current().withCancellation()) {

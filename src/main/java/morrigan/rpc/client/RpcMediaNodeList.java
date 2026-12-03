@@ -14,7 +14,6 @@ import io.grpc.StatusRuntimeException;
 import mediatoad.rpc.MediaToadProto;
 import mediatoad.rpc.MediaToadProto.ListNodeReply;
 import mediatoad.rpc.MediaToadProto.ListNodeRequest;
-import mediatoad.rpc.MediaToadProto.ListNodeRequest.Builder;
 import morrigan.model.exceptions.MorriganException;
 import morrigan.model.media.AbstractItem;
 import morrigan.model.media.ListRef;
@@ -53,7 +52,7 @@ public class RpcMediaNodeList extends RpcMediaList {
 		final long start = System.nanoTime();
 		final ListNodeReply resp;
 		try {
-			final Builder req = ListNodeRequest.newBuilder().setNodeId(this.listRef.getNodeId());
+			final ListNodeRequest.Builder req = ListNodeRequest.newBuilder().setNodeId(this.listRef.getNodeId());
 			if (this.ri.getCollectionName() != null) req.setCollectionName(this.ri.getCollectionName());
 			resp = blockingStub().listNode(req.build());
 		}
