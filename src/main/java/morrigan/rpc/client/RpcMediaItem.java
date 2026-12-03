@@ -177,9 +177,9 @@ public class RpcMediaItem extends EphemeralItem {
 		return new RpcMediaItem(this.rpcItem, newTags);
 	}
 
-	public RpcMediaItem withEnabled(final boolean value) {
+	public RpcMediaItem withEnabled(final boolean enabled) {
 		final MediaItem newItem = MediaItem.newBuilder(this.rpcItem)
-				.setExcluded(value)
+				.setExcluded(!enabled)
 				.build();
 		return new RpcMediaItem(newItem, this.tags);
 	}

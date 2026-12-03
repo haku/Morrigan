@@ -25,6 +25,7 @@ import morrigan.player.PlaybackOrder;
 public class RpcMediaNodeListTest {
 
 	private MediaBlockingStub blockingStub;
+	private RpcItemCache itemCache;
 	private RpcMediaNodeList undertest;
 
 	@Before
@@ -32,11 +33,11 @@ public class RpcMediaNodeListTest {
 		final ListRef ref = ListRef.forRpcNode("target", "nodeid");
 		final RemoteInstance ri = mock(RemoteInstance.class);
 		final RpcClient rpcClient = mock(RpcClient.class);
-		final RpcItemCache itemCache = new RpcItemCache();
+		this.itemCache = new RpcItemCache();
 		this.blockingStub = mock(MediaBlockingStub.class);
 		when(ri.getLocalIdentifier()).thenReturn("target");
 		when(rpcClient.getMediaBlockingStub("target")).thenReturn(this.blockingStub);
-		this.undertest = new RpcMediaNodeList(ref, "title", ri, rpcClient, itemCache, null);
+		this.undertest = new RpcMediaNodeList(ref, "title", ri, rpcClient, this.itemCache, null);
 	}
 
 	@Test
@@ -84,6 +85,7 @@ public class RpcMediaNodeListTest {
 		this.undertest.addTag(item, "new tag");
 		final MediaItem newItem = (MediaItem) this.undertest.get(0);
 		assertEquals("new tag", newItem.getTags().get(0).getTag());
+		assertEquals(newItem.getTags(), this.itemCache.getForId("item 1").getTags());
 	}
 
 	@Test
@@ -102,6 +104,7 @@ public class RpcMediaNodeListTest {
 		final MediaItem newItem = (MediaItem) this.undertest.get(0);
 		assertThat(newItem.getTags(), hasSize(1));
 		assertEquals("the other tag", newItem.getTags().get(0).getTag());
+		assertEquals(newItem.getTags(), this.itemCache.getForId("item 1").getTags());
 	}
 
 	@Test
@@ -112,14 +115,17 @@ public class RpcMediaNodeListTest {
 		this.undertest.read();
 		final MediaItem item = (MediaItem) this.undertest.get(0);
 		assertEquals(true, item.isEnabled());
+		assertEquals(true, this.itemCache.getForId("item 1").isEnabled());
 
 		this.undertest.setItemEnabled(item, false);
 		final MediaItem newItem1 = (MediaItem) this.undertest.get(0);
 		assertEquals(false, newItem1.isEnabled());
+		assertEquals(false, this.itemCache.getForId("item 1").isEnabled());
 
 		this.undertest.setItemEnabled(newItem1, true);
 		final MediaItem newItem2 = (MediaItem) this.undertest.get(0);
 		assertEquals(true, newItem2.isEnabled());
+		assertEquals(true, this.itemCache.getForId("item 1").isEnabled());
 	}
 
 }

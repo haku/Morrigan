@@ -4,6 +4,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.function.Function;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -33,6 +34,13 @@ public class RpcItemCache {
 	public void put(final MediaItem item) {
 		this.allCache.put(item.getRemoteId(), item);
 		this.freshCache.put(item.getRemoteId(), item);
+	}
+
+	// no locking cos this is best effort.
+	public void modifyEntry(final MediaItem item, final Function<RpcMediaItem, MediaItem> modifier) {
+		final RpcMediaItem input = (RpcMediaItem) getForId(item.getId());
+		if (input == null) throw new IllegalStateException("Not in cache: " + item.getId());
+		put((modifier.apply(input)));
 	}
 
 	/**

@@ -283,9 +283,6 @@ public abstract class RpcMediaList extends EphemeralMediaList {
 
 	@Override
 	public void addTag(final MediaItem item, final String tag) throws MorriganException {
-		final MediaItem latestItem = this.itemCache.getForId(item.getId());
-		if (latestItem == null) throw new IllegalStateException("Not in cache: " + item.getId());
-
 		try {
 			final MediaToadProto.MediaTag protoTag = MediaToadProto.MediaTag.newBuilder()
 					.setTag(tag)
@@ -298,7 +295,7 @@ public abstract class RpcMediaList extends EphemeralMediaList {
 							.build())
 					.build());
 
-			this.itemCache.put(((RpcMediaItem) latestItem).withTag(new RpcTag(protoTag)));
+			this.itemCache.modifyEntry(item, i -> i.withTag(new RpcTag(protoTag)));
 		}
 		catch (final StatusRuntimeException e) {
 			throw new MorriganException("updateTags() RPC failed: " + e.toString(), e);
@@ -307,9 +304,6 @@ public abstract class RpcMediaList extends EphemeralMediaList {
 
 	@Override
 	public void removeTag (final MediaItem item, final MediaTag tag) throws MorriganException {
-		final MediaItem latestItem = this.itemCache.getForId(item.getId());
-		if (latestItem == null) throw new IllegalStateException("Not in cache: " + item.getId());
-
 		try {
 			final MediaToadProto.MediaTag protoTag = ((RpcTag) tag).getProtoTag();
 			blockingStub().updateTags(UpdateTagsRequest.newBuilder()
@@ -320,7 +314,7 @@ public abstract class RpcMediaList extends EphemeralMediaList {
 							.build())
 					.build());
 
-			this.itemCache.put(((RpcMediaItem) latestItem).withoutTag(tag));
+			this.itemCache.modifyEntry(item, i -> i.withoutTag(tag));
 		}
 		catch (final StatusRuntimeException e) {
 			throw new MorriganException("updateTags() RPC failed: " + e.toString(), e);
@@ -379,20 +373,19 @@ public abstract class RpcMediaList extends EphemeralMediaList {
 	}
 
 	@Override
-	public void setItemEnabled(final MediaItem item, final boolean value) throws MorriganException {
+	public void setItemEnabled(final MediaItem item, final boolean enabled) throws MorriganException {
 		final MediaItem latestItem = this.itemCache.getForId(item.getId());
 		if (latestItem == null) throw new IllegalStateException("Not in cache: " + item.getId());
 
 		try {
-			final boolean exluded = !value;
 			blockingStub().updateExcluded(UpdateExcludedRequest.newBuilder()
 					.addChange(ExcludedChange.newBuilder()
 							.setId(item.getRemoteId())
-							.setExcluded(exluded)
+							.setExcluded(!enabled)
 							.build())
 					.build());
 
-			this.itemCache.put(((RpcMediaItem) latestItem).withEnabled(exluded));
+			this.itemCache.modifyEntry(item, i -> i.withEnabled(enabled));
 		}
 		catch (final StatusRuntimeException e) {
 			throw new MorriganException("updateExcluded() RPC failed: " + e.toString(), e);
@@ -401,8 +394,6 @@ public abstract class RpcMediaList extends EphemeralMediaList {
 
 	@Override
 	public void incTrackEndCnt(final MediaItem item, final boolean completed, final long startTimeMillis) throws MorriganException {
-		final MediaItem latestItem = this.itemCache.getForId(item.getId());
-		if (latestItem == null) throw new IllegalStateException("Not in cache: " + item.getId());
 		try {
 			blockingStub().recordPlayback(RecordPlaybackRequest.newBuilder()
 					.setId(item.getRemoteId())
@@ -410,7 +401,7 @@ public abstract class RpcMediaList extends EphemeralMediaList {
 					.setStartTimeMillis(startTimeMillis)
 					.build());
 
-			this.itemCache.put(((RpcMediaItem) latestItem).withPlayback(completed, startTimeMillis));
+			this.itemCache.modifyEntry(item, i -> i.withPlayback(completed, startTimeMillis));
 		}
 		catch (final StatusRuntimeException e) {
 			throw new MorriganException("recordPlayback() RPC failed: " + e.toString(), e);
