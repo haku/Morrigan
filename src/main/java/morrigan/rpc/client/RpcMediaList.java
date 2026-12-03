@@ -191,6 +191,12 @@ public abstract class RpcMediaList extends EphemeralMediaList {
 		return contentProxy.makeUri(this.rpcContentServer, this.ri.getLocalIdentifier(), item.getRemoteId());
 	}
 
+	protected String addAudioOrVideoFilter(final String term) {
+		String ret = "(type=audio OR type=video)";
+		if (StringUtils.isNotBlank(term)) ret += String.format(" AND ( %s )", term);
+		return ret;
+	}
+
 	@Override
 	public List<MediaItem> search(
 			final MediaType mediaType,
@@ -202,10 +208,7 @@ public abstract class RpcMediaList extends EphemeralMediaList {
 		if (sortColumns == null ^ sortDirections == null) throw new IllegalArgumentException("Must specify both or neith of sort and direction.");
 		if (sortColumns != null && sortDirections != null && sortColumns.length != sortDirections.length) throw new IllegalArgumentException("Sorts and directions must be same length.");
 
-		// TODO do this based on mediaType ?
-		String modTerm = "(type=audio OR type=video)";
-		if (StringUtils.isNotBlank(term)) modTerm += String.format(" AND ( %s )", term);
-
+		final String modTerm = addAudioOrVideoFilter(term);
 		final SearchRequest.Builder req = SearchRequest.newBuilder()
 				.setQuery(modTerm)
 				.setMaxResults(maxResults);

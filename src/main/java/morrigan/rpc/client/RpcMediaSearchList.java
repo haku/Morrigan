@@ -173,8 +173,9 @@ public class RpcMediaSearchList extends RpcMediaList {
 
 	@Override
 	public MediaItem chooseItem(final PlaybackOrder order, final MediaItem previousItem) throws MorriganException {
+		final String query = addAudioOrVideoFilter(this.listRef.getSearch());
 		final ChooseMediaRequest.Builder req = ChooseMediaRequest.newBuilder()
-				.setQuery(this.listRef.getSearch())
+				.setQuery(query)
 				.setCount(1);
 		if (this.ri.getCollectionName() != null) req.setCollectionName(this.ri.getCollectionName());
 

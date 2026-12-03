@@ -4,6 +4,7 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.junit.Assert.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.isA;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -17,13 +18,19 @@ import org.junit.Test;
 import faecommon.mediatoadclient.RemoteInstance;
 import faecommon.mediatoadclient.RpcClient;
 import mediatoad.rpc.MediaGrpc.MediaBlockingStub;
+import mediatoad.rpc.MediaToadProto;
 import mediatoad.rpc.MediaToadProto.AboutReply;
 import mediatoad.rpc.MediaToadProto.AboutRequest;
+import mediatoad.rpc.MediaToadProto.ChooseMediaReply;
+import mediatoad.rpc.MediaToadProto.ChooseMediaRequest;
+import mediatoad.rpc.MediaToadProto.ChooseMethod;
 import mediatoad.rpc.MediaToadProto.SearchReply;
 import mediatoad.rpc.MediaToadProto.SearchRequest;
 import mediatoad.rpc.MediaToadProto.SortField;
 import morrigan.model.media.ListRef;
+import morrigan.model.media.MediaItem;
 import morrigan.model.media.SortColumn;
+import morrigan.player.PlaybackOrder;
 
 public class RpcMediaSearchListTest {
 
@@ -74,6 +81,23 @@ public class RpcMediaSearchListTest {
 
 		final List<SortColumn> actual = this.undertest.getSuportedSortColumns();
 		assertThat(actual, contains(SortColumn.UNSPECIFIED));
+	}
+
+	@Test
+	public void itCloosesMedia() throws Exception {
+		final MediaToadProto.MediaItem item = MediaToadProto.MediaItem.newBuilder().setId("foo").build();
+		when(this.blockingStub.chooseMedia(isA(ChooseMediaRequest.class))).thenReturn(ChooseMediaReply.newBuilder()
+				.addItem(item)
+				.build());
+
+		final MediaItem actual = this.undertest.chooseItem(PlaybackOrder.BYSTARTCOUNT_EXP, null);
+
+		verify(this.blockingStub).chooseMedia(ChooseMediaRequest.newBuilder()
+				.setQuery("(type=audio OR type=video) AND ( my search )")
+				.setMethod(ChooseMethod.LESS_PLAYED_2)
+				.setCount(1)
+				.build());
+		assertEquals("foo", actual.getRemoteId());
 	}
 
 }
