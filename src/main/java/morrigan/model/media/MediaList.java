@@ -83,6 +83,10 @@ public interface MediaList extends List<AbstractItem> {
 		return item.getRemoteLocation();
 	}
 
+	default String prepairArtRemoteLocation(MediaItem item, ContentProxy contentProxy) {
+		return item.getCoverArtRemoteLocation();
+	}
+
 	default boolean canMakeView() {
 		return false;
 	}

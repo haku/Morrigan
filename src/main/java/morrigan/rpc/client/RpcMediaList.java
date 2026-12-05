@@ -190,6 +190,13 @@ public abstract class RpcMediaList extends EphemeralMediaList {
 		return contentProxy.makeUri(this.rpcContentServer, this.ri.getLocalIdentifier(), item.getRemoteId());
 	}
 
+	@Override
+	public String prepairArtRemoteLocation(final MediaItem item, final ContentProxy contentProxy) {
+		final MediaToadProto.MediaItem rpcItem = ((RpcMediaItem) item).getRpcItem();
+		if (!rpcItem.hasArtId()) return null;
+		return contentProxy.makeUri(this.rpcContentServer, this.ri.getLocalIdentifier(), rpcItem.getArtId());
+	}
+
 	protected String addAudioOrVideoFilter(final String term) {
 		String ret = "(type=audio OR type=video)";
 		if (StringUtils.isNotBlank(term)) ret += String.format(" AND ( %s )", term);

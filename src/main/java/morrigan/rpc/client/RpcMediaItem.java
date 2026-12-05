@@ -27,6 +27,10 @@ public class RpcMediaItem extends EphemeralItem {
 		this.tags = tags;
 	}
 
+	public MediaItem getRpcItem() {
+		return this.rpcItem;
+	}
+
 	@Override
 	public String getRemoteId() {
 		return this.rpcItem.getId();
@@ -59,7 +63,7 @@ public class RpcMediaItem extends EphemeralItem {
 
 	@Override
 	public String getCoverArtRemoteLocation() {
-		return null;
+		throw new UnsupportedOperationException();
 	}
 
 	@Override
