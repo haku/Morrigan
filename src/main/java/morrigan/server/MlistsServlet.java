@@ -660,6 +660,14 @@ public class MlistsServlet extends HttpServlet {
 		public JsonElement serialize(final MediaItem i, final Type typeOfSrc, final JsonSerializationContext context) {
 			final JsonObject o = new JsonObject();
 			o.addProperty("sha1", i.getSha1().toString(16));
+			if (i.getDateAdded() != null) o.addProperty("added", i.getDateAdded().getTime());
+			if (i.getDateLastPlayed() != null) o.addProperty("played", i.getDateLastPlayed().getTime());
+			o.addProperty("start", i.getStartCount());
+			o.addProperty("complete", i.getEndCount());
+			if (i.enabledLastModified() != null) {
+				o.addProperty("excluded", !i.isEnabled());
+				o.addProperty("excluded_mod", i.enabledLastModified().getTime());
+			}
 			final JsonArray a = new JsonArray();
 			try {
 				for (final MediaTag tag : this.db.getTagsIncludingDeleted(i)) {

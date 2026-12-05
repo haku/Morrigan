@@ -112,6 +112,8 @@ public class MlistsServletTest {
 	@Test
 	public void itServesSha1Tags() throws Exception {
 		final MediaItem t0 = this.testDb.addTestTrack(BigInteger.ZERO, BigInteger.valueOf(0x1234567890abcdefL));
+		this.testDb.setItemDateAdded(t0, new Date(1234567890000L));
+		this.testDb.setTrackDateLastPlayed(t0, new Date(1234567891111L));
 		this.testDb.addTag(t0, "foo", MediaTagType.MANUAL, null, new Date(123456789000L), false);
 		this.testDb.addTag(t0, "bar", MediaTagType.MANUAL, null, new Date(987654321000L), false);
 		this.testDb.addTag(t0, "no-mod-date", MediaTagType.MANUAL, null, null, false);  // Because apparently this is still a thing.
@@ -119,8 +121,15 @@ public class MlistsServletTest {
 		this.testDb.addTag(t0, "bat", MediaTagType.AUTOMATIC, "some class", new Date(155666888000L), false);
 
 		final MediaItem t1 = this.testDb.addTestTrack(BigInteger.ZERO, BigInteger.valueOf(0x1114567890abcdefL));
+		this.testDb.setItemDateAdded(t1, new Date(2134567890000L));
 		this.testDb.setItemMediaType(t1, MediaType.PICTURE);
 		this.testDb.addTag(t1, "pic", MediaTagType.MANUAL, null, new Date(155666888000L), false);
+
+		final MediaItem t2 = this.testDb.addTestTrack(BigInteger.ZERO, BigInteger.valueOf(0x2224567890abcdefL));
+		this.testDb.setItemDateAdded(t2, new Date(3234567890000L));
+		this.testDb.setTrackDateLastPlayed(t2, new Date(3234567891111L));
+		this.testDb.setItemEnabled(t2, false);
+		this.testDb.getDbLayer().setEnabled(t2, false, new Date(3234567892222L));
 
 		// Should be ignored.
 		// TODO this should be filtered.
@@ -137,16 +146,34 @@ public class MlistsServletTest {
 			this.undertest.service(this.req, this.resp);
 
 			final String expected = "["
-					+ "{\"sha1\":\"1234567890abcdef\",\"tags\":["
+					+ "{\"sha1\":\"1234567890abcdef\","
+					+ "\"added\":1234567890000,"
+					+ "\"played\":1234567891111,"
+					+ "\"start\":0,"
+					+ "\"complete\":0,"
+					+ "\"tags\":["
 					+ "{\"tag\":\"bar\",\"mod\":987654321000,\"del\":false},"
 					+ "{\"tag\":\"foo\",\"mod\":123456789000,\"del\":false},"
 					+ "{\"tag\":\"gone\",\"mod\":155666777000,\"del\":true},"
 					+ "{\"tag\":\"no-mod-date\",\"del\":false}"
 					+ (includeautotags ? ",{\"tag\":\"bat\",\"cls\":\"some class\",\"mod\":155666888000,\"del\":false}" : "")
 					+ "]},"
-					+ "{\"sha1\":\"1114567890abcdef\",\"tags\":["
+					+ "{\"sha1\":\"1114567890abcdef\","
+					+ "\"added\":2134567890000,"
+					+ "\"start\":0,"
+					+ "\"complete\":0,"
+					+ "\"tags\":["
 					+ "{\"tag\":\"pic\",\"mod\":155666888000,\"del\":false}"
-					+ "]}]";
+					+ "]},"
+					+ "{\"sha1\":\"2224567890abcdef\","
+					+ "\"added\":3234567890000,"
+					+ "\"played\":3234567891111,"
+					+ "\"start\":0,"
+					+ "\"complete\":0,"
+					+ "\"excluded\":true,"
+					+ "\"excluded_mod\":3234567892222,"
+					+ "\"tags\":[]"
+					+ "}]";
 			assertEquals(expected, this.resp.getOutputAsString());
 			assertEquals("text/json;charset=utf-8", this.resp.getContentType());
 		}
