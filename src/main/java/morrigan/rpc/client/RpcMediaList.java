@@ -179,7 +179,7 @@ public abstract class RpcMediaList extends EphemeralMediaList {
 		}
 	}
 
-	protected RpcMediaItem makeItem(final MediaToadProto.MediaItem item) throws DbException {
+	protected MediaItem makeItem(final MediaToadProto.MediaItem item) {
 		final RpcMediaItem mi = new RpcMediaItem(item);
 		this.itemCache.put(mi);
 		return mi;

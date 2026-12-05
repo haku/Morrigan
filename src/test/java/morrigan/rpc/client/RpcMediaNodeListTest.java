@@ -58,9 +58,9 @@ public class RpcMediaNodeListTest {
 
 	@Test
 	public void itChoosedTheNextTrackInSequentialMode() throws Exception {
-		final MediaToadProto.MediaItem i1 = MediaToadProto.MediaItem.newBuilder().setId("item 1").build();
-		final MediaToadProto.MediaItem i2 = MediaToadProto.MediaItem.newBuilder().setId("item 2").build();
-		final MediaToadProto.MediaItem i3 = MediaToadProto.MediaItem.newBuilder().setId("item 3").build();
+		final MediaToadProto.MediaItem i1 = MediaToadProto.MediaItem.newBuilder().setId("item 1").setMimeType("audio/mp4").build();
+		final MediaToadProto.MediaItem i2 = MediaToadProto.MediaItem.newBuilder().setId("item 2").setMimeType("audio/mp4").build();
+		final MediaToadProto.MediaItem i3 = MediaToadProto.MediaItem.newBuilder().setId("item 3").setMimeType("audio/mp4").build();
 		when(this.blockingStub.listNode(any(ListNodeRequest.class))).thenReturn(ListNodeReply.newBuilder()
 				.addItem(i1).addItem(i2).addItem(i3).build());
 
@@ -76,7 +76,7 @@ public class RpcMediaNodeListTest {
 
 	@Test
 	public void itAddsTag() throws Exception {
-		final MediaToadProto.MediaItem i1 = MediaToadProto.MediaItem.newBuilder().setId("item 1").build();
+		final MediaToadProto.MediaItem i1 = MediaToadProto.MediaItem.newBuilder().setId("item 1").setMimeType("audio/mp4").build();
 		when(this.blockingStub.listNode(any(ListNodeRequest.class))).thenReturn(ListNodeReply.newBuilder()
 				.addItem(i1).build());
 		this.undertest.read();
@@ -92,6 +92,7 @@ public class RpcMediaNodeListTest {
 	public void itRemovesTag() throws Exception {
 		final MediaToadProto.MediaItem i1 = MediaToadProto.MediaItem.newBuilder()
 				.setId("item 1")
+				.setMimeType("audio/mp4")
 				.addTag(MediaTag.newBuilder().setTag("the tag").setModifiedMillis(1234567890L).build())
 				.addTag(MediaTag.newBuilder().setTag("the other tag").build())
 				.build();
@@ -109,7 +110,7 @@ public class RpcMediaNodeListTest {
 
 	@Test
 	public void itSetsItemEnabled() throws Exception {
-		final MediaToadProto.MediaItem i1 = MediaToadProto.MediaItem.newBuilder().setId("item 1").build();
+		final MediaToadProto.MediaItem i1 = MediaToadProto.MediaItem.newBuilder().setId("item 1").setMimeType("audio/mp4").build();
 		when(this.blockingStub.listNode(any(ListNodeRequest.class))).thenReturn(ListNodeReply.newBuilder()
 				.addItem(i1).build());
 		this.undertest.read();

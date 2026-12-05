@@ -67,10 +67,11 @@ public class RpcMediaNodeList extends RpcMediaList {
 			nodes.add(new MediaNode(n.getId(), n.getTitle(), this.listRef.getNodeId()));
 		}
 
-		final List<MediaItem> items = new ArrayList<>(resp.getItemCount());
-		for (final MediaToadProto.MediaItem i : resp.getItemList()) {
-			items.add(makeItem(i));
-		}
+		// might be more efficient to do this server side but currently no api for that.
+		final List<MediaItem> items = resp.getItemList().stream()
+				.filter(i -> i.getMimeType().startsWith("audio/") || i.getMimeType().startsWith("video/"))
+				.map(i -> makeItem(i))
+				.toList();
 
 		this.mediaNodes = nodes;
 		setMediaItems(items, TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start));
