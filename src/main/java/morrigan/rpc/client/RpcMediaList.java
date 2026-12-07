@@ -193,8 +193,8 @@ public abstract class RpcMediaList extends EphemeralMediaList {
 	@Override
 	public String prepairArtRemoteLocation(final MediaItem item, final ContentProxy contentProxy) {
 		final MediaToadProto.MediaItem rpcItem = ((RpcMediaItem) item).getRpcItem();
-		if (!rpcItem.hasArtId()) return null;
-		return contentProxy.makeUri(this.rpcContentServer, this.ri.getLocalIdentifier(), rpcItem.getArtId());
+		if (!rpcItem.hasArt()) return null;
+		return contentProxy.makeUri(this.rpcContentServer, this.ri.getLocalIdentifier(), rpcItem.getArt().getId());
 	}
 
 	protected String addAudioOrVideoFilter(final String term) {
