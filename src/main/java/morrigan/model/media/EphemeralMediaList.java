@@ -1,7 +1,6 @@
 package morrigan.model.media;
 
 import java.io.File;
-import java.io.OutputStream;
 import java.math.BigInteger;
 import java.util.AbstractList;
 import java.util.Collection;
@@ -59,11 +58,6 @@ public abstract class EphemeralMediaList extends AbstractList<AbstractItem> impl
 	@Override
 	public MediaItem chooseItem(final PlaybackOrder order, final MediaItem previousItem) throws MorriganException {
 		return null;
-	}
-
-	@Override
-	public void copyItemFile (final MediaItem item, final OutputStream os) throws MorriganException {
-		throw new UnsupportedOperationException("Not implemented.");
 	}
 
 	@Override
@@ -242,7 +236,7 @@ public abstract class EphemeralMediaList extends AbstractList<AbstractItem> impl
 	}
 
 	@Override
-	public MediaAlbum getAlbum (final String name) throws MorriganException {
+	public MediaAlbum getAlbumById(final String id) throws MorriganException {
 		throw new UnsupportedOperationException("Not supported.");
 	}
 
@@ -282,7 +276,7 @@ public abstract class EphemeralMediaList extends AbstractList<AbstractItem> impl
 	}
 
 	@Override
-	public File findAlbumCoverArt (final MediaAlbum album) throws MorriganException {
+	public MediaItem findAlbumCoverArt (final MediaAlbum album) throws MorriganException {
 		return null;
 	}
 

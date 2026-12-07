@@ -72,9 +72,29 @@ public class RpcContentServletTest {
 	}
 
 	@Test
+	public void itSeres304IfNotModified() throws Exception {
+		when(this.stub.hasMedia(HasMediaRequest.newBuilder().setId("my-item").build())).thenReturn(HasMediaReply.newBuilder()
+				.setExistence(FileExistance.EXISTS)
+				.setItem(MediaItem.newBuilder()
+						.setFileModifiedMillis(1234567890000L))
+				.build());
+
+		this.req.addHeader("If-Modified-Since", "Fri, 13 Feb 2009 23:31:30 GMT");
+		this.undertest.doGet(this.req, this.resp, LIST_ID, "my-item");
+		assertEquals(304, this.resp.getStatus());
+
+		this.resp.reset();
+		this.req.addHeader("If-Modified-Since", "Fri, 13 Feb 2009 23:31:31 GMT");
+		this.undertest.doGet(this.req, this.resp, LIST_ID, "my-item");
+		assertEquals(304, this.resp.getStatus());
+	}
+
+	@Test
 	public void itServesRequest() throws Exception {
 		when(this.stub.hasMedia(HasMediaRequest.newBuilder().setId("my-item").build())).thenReturn(HasMediaReply.newBuilder()
 				.setExistence(FileExistance.EXISTS)
+				.setItem(MediaItem.newBuilder()
+						.setFileModifiedMillis(1234567890000L))
 				.build());
 		when(this.stub.readMedia(ReadMediaRequest.newBuilder().setId("my-item").build())).thenReturn(List.of(
 				ReadMediaReply.newBuilder()
@@ -84,6 +104,8 @@ public class RpcContentServletTest {
 						.build())
 				.iterator());
 
+		this.req.addHeader("If-Modified-Since", "Fri, 13 Feb 2009 23:31:29 GMT");
+
 		this.undertest.doGet(this.req, this.resp, LIST_ID, "my-item");
 		assertEquals(200, this.resp.getStatus());
 		assertEquals("0123456789", this.resp.getOutputAsString());
@@ -91,6 +113,7 @@ public class RpcContentServletTest {
 		assertEquals("video/whatever", this.resp.getContentType());
 		assertEquals(null, this.resp.getHeader("Accept-Ranges"));
 		assertEquals(null, this.resp.getHeader("Content-Range"));
+		assertEquals("Fri, 13 Feb 2009 23:31:30 GMT", this.resp.getHeader("Last-Modified"));
 	}
 
 	@Test
@@ -99,7 +122,10 @@ public class RpcContentServletTest {
 
 		when(this.stub.hasMedia(HasMediaRequest.newBuilder().setId("my-item").build())).thenReturn(HasMediaReply.newBuilder()
 				.setExistence(FileExistance.EXISTS)
-				.setItem(MediaItem.newBuilder().setFileLength(10).build())
+				.setItem(MediaItem.newBuilder()
+						.setFileLength(10)
+						.setFileModifiedMillis(1234567890000L)
+						.build())
 				.build());
 		when(this.stub.readMedia(ReadMediaRequest.newBuilder()
 				.setId("my-item")
@@ -119,6 +145,7 @@ public class RpcContentServletTest {
 		assertEquals(5, this.resp.getContentLength());
 		assertEquals("bytes", this.resp.getHeader("Accept-Ranges"));
 		assertEquals("bytes 3-7/10", this.resp.getHeader("Content-Range"));
+		assertEquals("Fri, 13 Feb 2009 23:31:30 GMT", this.resp.getHeader("Last-Modified"));
 	}
 
 }

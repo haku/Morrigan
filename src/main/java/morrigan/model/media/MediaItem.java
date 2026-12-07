@@ -2,6 +2,7 @@ package morrigan.model.media;
 
 import java.io.File;
 import java.math.BigInteger;
+import java.util.Comparator;
 import java.util.Date;
 import java.util.List;
 
@@ -104,11 +105,6 @@ public interface MediaItem extends AbstractItem, IDbItem {
 	boolean setDateLastPlayed(Date dateLastPlayed);
 
 	/**
-	 * @return File path to cover art or null.
-	 */
-	File findCoverArt();
-
-	/**
 	 * May return null;
 	 */
 	String getCoverArtRemoteLocation();
@@ -182,4 +178,16 @@ public interface MediaItem extends AbstractItem, IDbItem {
 	String getTitle ();
 
 //	- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+
+	public enum Order implements Comparator<MediaItem> {
+		FILE_PATH_ASC {
+			@Override
+			public int compare(final MediaItem a, final MediaItem b) {
+				final String ap = a.getFilepath();
+				final String bp = b.getFilepath();
+				return (ap != null ? (bp != null ? ap.compareToIgnoreCase(bp) : 1) : -1);
+			}
+		};
+	}
+
 }

@@ -28,6 +28,7 @@ import morrigan.dlna.content.MediaFileLocator;
 import morrigan.dlna.httpserver.MediaServer;
 import morrigan.media.ArtistInfoProvider;
 import morrigan.model.exceptions.MorriganException;
+import morrigan.model.media.MediaItem;
 import morrigan.player.PlayItem;
 import morrigan.transcode.FfprobeCache;
 
@@ -46,11 +47,14 @@ public class DlnaPlayingParamsFactory {
 
 	public DlnaPlayingParams make(final PlayItem item) throws IOException, DlnaException, MorriganException {
 		final File altFile = item.getAltFile();
+		final MediaItem mi = item.getItem();
+
 		final String id;
 		final String uri;
 		final MimeType mimeType;
 		final long fileSize;
 		final int durationSeconds;
+
 		if (altFile != null) {
 			id = this.mediaFileLocator.fileId(altFile);
 			uri = this.mediaServer.uriFor(id);
@@ -58,48 +62,42 @@ public class DlnaPlayingParamsFactory {
 			fileSize = altFile.length();
 			durationSeconds = readFileDurationSeconds(altFile);
 		}
-		else if (item.getItem().hasRemoteLocation()) {
-			id = item.getItem().getRemoteId();
+		else if (mi.hasRemoteLocation()) {
+			id = mi.getRemoteId();
 			if (item.hasList()) {
-				uri = item.getList().prepairRemoteLocation(item.getItem(), this.mediaServer);
+				uri = item.getList().prepairRemoteLocation(mi, this.mediaServer);
 			}
 			else {
-				uri = item.getItem().getRemoteLocation();
+				uri = mi.getRemoteLocation();
 			}
-			mimeType = MimeType.valueOf(item.getItem().getMimeType());
-			fileSize = item.getItem().getFileSize();
-			durationSeconds = item.getItem().getDuration(); // TODO what if this is not available?
+			mimeType = MimeType.valueOf(mi.getMimeType());
+			fileSize = mi.getFileSize();
+			durationSeconds = mi.getDuration(); // TODO what if this is not available?
 		}
 		else {
-			final File file = new File(item.getItem().getFilepath());
+			final File file = new File(mi.getFilepath());
 			id = this.mediaFileLocator.fileId(file);
 			uri = this.mediaServer.uriFor(id);
 			mimeType = MediaFormat.identify(file).toMimeType();
 			fileSize = file.length();
-			int d = item.getItem().getDuration();
+			int d = mi.getDuration();
 			if (d < 1) d = readFileDurationSeconds(file);
 			durationSeconds = d;
 		}
 
 		if (durationSeconds < 1) throw new DlnaException("Can not play track without a known duration.");
 
-		final String coverArtUri;
-		if (item.getItem().hasRemoteLocation()) {
-			if (item.hasList()) {
-				coverArtUri = item.getList().prepairArtRemoteLocation(item.getItem(), this.mediaServer);
-			}
-			else {
-				coverArtUri = item.getItem().getCoverArtRemoteLocation();
+		String coverArtUri = null;
+		if (item.hasList()) {
+			final MediaItem art = item.getList().findCoverArt(mi);
+			if (art != null) {
+				coverArtUri = item.getList().prepairRemoteLocation(art, this.mediaServer);
 			}
 		}
-		else {
-			final File coverArt = item.getItem().findCoverArt();
-			coverArtUri = coverArt != null ? this.mediaServer.uriFor(this.mediaFileLocator.fileId(coverArt)) : null;
-		}
 
-		final ArtistInfo artistInfo = this.artistInfoProvider.getInfo(item.getItem());
+		final ArtistInfo artistInfo = this.artistInfoProvider.getInfo(mi);
 
-		return new DlnaPlayingParams(id, uri, item.getItem().getTitle(), mimeType, fileSize, coverArtUri, durationSeconds, artistInfo);
+		return new DlnaPlayingParams(id, uri, mi.getTitle(), mimeType, fileSize, coverArtUri, durationSeconds, artistInfo);
 	}
 
 	/**

@@ -9,7 +9,6 @@ import java.util.Date;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.TimeUnit;
 
 import javax.servlet.ServletException;
 import javax.servlet.http.HttpServlet;
@@ -169,7 +168,7 @@ public class MediaServlet extends HttpServlet {
 			return;
 		}
 
-		returnRemoteFile(list, req, resp, item);
+		list.serveItemHttp(item, req, resp);
 	}
 
 	private static void returnLocalFile(final HttpServletRequest req, final HttpServletResponse resp, final MediaItem item, final File file)
@@ -178,21 +177,6 @@ public class MediaServlet extends HttpServlet {
 		// TODO resizes
 		// TODO check this sets all the right response headers, cos it probably does not.
 		ServletHelper.returnFile(file, item.getMimeType(), null, req.getHeader("Range"), resp);
-	}
-
-	@SuppressWarnings("resource")
-	private static void returnRemoteFile(
-			final MediaList list,
-			final HttpServletRequest req,
-			final HttpServletResponse resp,
-			final MediaItem item) throws MorriganException, IOException {
-		final long lastModified = System.currentTimeMillis() - TimeUnit.HOURS.toMillis(1); // TODO this is fake, should use last modified from remote system.
-		if (ServletHelper.checkCanReturn304(lastModified, req, resp)) return;
-		// TODO pass through length and modified date?
-		ServletHelper.prepForReturnFile(0, System.currentTimeMillis(), item.getMimeType(), null, resp);
-		// TODO some sort of check this is supported?
-		list.copyItemFile(item, resp.getOutputStream());
-		resp.flushBuffer();
 	}
 
 	@SuppressWarnings("resource")

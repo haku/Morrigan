@@ -10,10 +10,8 @@ import org.apache.commons.lang3.StringUtils;
 
 import faecommon.mediatoadclient.RemoteInstance;
 import faecommon.mediatoadclient.RpcClient;
-import io.grpc.StatusRuntimeException;
 import mediatoad.rpc.MediaToadProto;
 import mediatoad.rpc.MediaToadProto.ListNodeReply;
-import mediatoad.rpc.MediaToadProto.ListNodeRequest;
 import morrigan.model.exceptions.MorriganException;
 import morrigan.model.media.AbstractItem;
 import morrigan.model.media.ListRef;
@@ -50,16 +48,7 @@ public class RpcMediaNodeList extends RpcMediaList {
 	@Override
 	public void forceRead() throws MorriganException {
 		final long start = System.nanoTime();
-		final ListNodeReply resp;
-		try {
-			final ListNodeRequest.Builder req = ListNodeRequest.newBuilder().setNodeId(this.listRef.getNodeId());
-			if (this.ri.getCollectionName() != null) req.setCollectionName(this.ri.getCollectionName());
-			resp = blockingStub().listNode(req.build());
-		}
-		catch (final StatusRuntimeException e) {
-			throw new MorriganException("listNode() RPC failed: " + e.toString(), e);
-		}
-
+		final ListNodeReply resp = listNodeRpc(this.listRef.getNodeId());
 		if (StringUtils.isNotBlank(resp.getNode().getTitle())) this.title = resp.getNode().getTitle();
 
 		final List<MediaNode> nodes = new ArrayList<>(resp.getChildCount());
@@ -67,11 +56,7 @@ public class RpcMediaNodeList extends RpcMediaList {
 			nodes.add(new MediaNode(n.getId(), n.getTitle(), this.listRef.getNodeId()));
 		}
 
-		// might be more efficient to do this server side but currently no api for that.
-		final List<MediaItem> items = resp.getItemList().stream()
-				.filter(i -> i.getMimeType().startsWith("audio/") || i.getMimeType().startsWith("video/"))
-				.map(i -> makeItem(i))
-				.toList();
+		final List<MediaItem> items = makePlayableItems(resp.getItemList());
 
 		this.mediaNodes = nodes;
 		setMediaItems(items, TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start));
@@ -105,11 +90,6 @@ public class RpcMediaNodeList extends RpcMediaList {
 	}
 
 	@Override
-	public List<MediaNode> getSubNodes() throws MorriganException {
-		return this.mediaNodes;
-	}
-
-	@Override
 	public int indexOf(final Object o) {
 		final int i = this.mediaNodes.indexOf(o);
 		if (i >= 0) return i;
@@ -117,6 +97,11 @@ public class RpcMediaNodeList extends RpcMediaList {
 		if (!(o instanceof MediaItem)) return -1;
 		final MediaItem mi = (MediaItem) o;
 		return this.mediaItemIds.indexOf(mi.getRemoteId());
+	}
+
+	@Override
+	public List<MediaNode> getSubNodes() throws MorriganException {
+		return this.mediaNodes;
 	}
 
 	@Override

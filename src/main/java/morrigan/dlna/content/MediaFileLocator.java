@@ -15,7 +15,6 @@ import morrigan.model.exceptions.MorriganException;
 import morrigan.model.media.ListRef;
 import morrigan.model.media.ListRef.ListType;
 import morrigan.model.media.ListRefWithTitle;
-import morrigan.model.media.MediaAlbum;
 import morrigan.model.media.MediaFactory;
 import morrigan.model.media.MediaItem;
 import morrigan.model.media.MediaList;
@@ -46,14 +45,6 @@ public class MediaFileLocator implements FileLocator {
 
 	public String mediaItemId (final ListRef mlr, final MediaItem mi) {
 		return String.format("%s/item/%s/%s", mlrRef(mlr), encodeFilepath(mi), mi.getMd5().toString(16));
-	}
-
-	public String mediaItemArtId (final ListRef mlr, final MediaItem mi) {
-		return String.format("%s/item/%s/%s/art", mlrRef(mlr), encodeFilepath(mi), mi.getMd5().toString(16));
-	}
-
-	public String albumArtId (final ListRef mlr, final MediaAlbum album) {
-		return String.format("%s/album/%s/art", mlrRef(mlr), encodeName(album));
 	}
 
 	@Override
@@ -95,20 +86,8 @@ public class MediaFileLocator implements FileLocator {
 			if (parts.length == 4) {
 				return new File(item.getFilepath());
 			}
-			else if ("art".equals(parts[4])) {
-				return item.findCoverArt();
-			}
 
 			throw new IllegalArgumentException("Invalid item ID: " + id);
-		}
-		else if ("album".equals(parts[1])) {
-			if (parts.length < 4) throw new IllegalArgumentException("Need at least 4 parts: " + id);
-
-			if ("art".equals(parts[3])) {
-				return db.findAlbumCoverArt(db.getAlbum(decodeString(parts[2])));
-			}
-
-			throw new IllegalArgumentException("Invalid album ID: " + id);
 		}
 		else {
 			throw new IllegalArgumentException("Invalid type in ID: " + id);
@@ -142,15 +121,6 @@ public class MediaFileLocator implements FileLocator {
 	private static String encodeFilepath (final MediaItem mi) {
 		try {
 			return URLEncoder.encode(mi.getFilepath(), "UTF-8");
-		}
-		catch (final UnsupportedEncodingException e) {
-			throw new IllegalStateException(e);
-		}
-	}
-
-	private static String encodeName (final MediaAlbum album) {
-		try {
-			return URLEncoder.encode(album.getName(), "UTF-8");
 		}
 		catch (final UnsupportedEncodingException e) {
 			throw new IllegalStateException(e);

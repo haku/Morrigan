@@ -8,7 +8,8 @@ import morrigan.util.LruCache;
 
 public class TransientContentIds {
 
-	final LruCache<String, TransientContentItem> cache = new LruCache<>(100);
+	// needs to be big enough for all the album arts etc.
+	final LruCache<String, TransientContentItem> cache = new LruCache<>(1000);
 
 	public TransientContentIds() {
 	}

@@ -445,8 +445,15 @@ public abstract class AbstractMediaDb extends AbstractMediaList implements Media
 	}
 
 	@Override
-	public File findAlbumCoverArt (final MediaAlbum album) throws MorriganException {
-		return CoverArtHelper.findCoverArt(getAlbumItems(MediaType.PICTURE, album)); // FIXME set max result count for getAlbumItems().
+	public MediaItem findCoverArt(final MediaItem item) throws MorriganException {
+		final String dirPath = item.getFile().getParentFile().getAbsolutePath();
+		final List<MediaItem> pics = this.dbLayer.getByFilePrefix(MediaType.PICTURE, dirPath);
+		return CoverArtHelper.findCoverArt(item, pics);
+	}
+
+	@Override
+	public MediaItem findAlbumCoverArt (final MediaAlbum album) throws MorriganException {
+		return CoverArtHelper.findCoverArt(getAlbumItems(MediaType.PICTURE, album));
 	}
 
 //	- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
@@ -943,9 +950,9 @@ public abstract class AbstractMediaDb extends AbstractMediaList implements Media
 	}
 
 	@Override
-	public MediaAlbum getAlbum (final String name) throws MorriganException {
+	public MediaAlbum getAlbumById(final String id) throws MorriganException {
 		try {
-			return this.dbLayer.getAlbum(name);
+			return this.dbLayer.getAlbum(id);
 		}
 		catch (DbException e) {
 			throw new MorriganException(e);

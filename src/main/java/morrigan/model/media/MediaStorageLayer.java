@@ -75,6 +75,7 @@ public interface MediaStorageLayer extends IGenericDbLayer {
 	FileExistance hasFile (String filePath) throws DbException;
 	MediaItem getByFile (File file) throws DbException;
 	MediaItem getByFile (String filePath) throws DbException;
+	List<MediaItem> getByFilePrefix(final MediaType type, final String pathPrefix) throws DbException;
 	MediaItem getByMd5 (BigInteger md5) throws DbException;
 	List<MediaItem> search(MediaType mediaType, String term, int maxResults, SortColumn[] columns, SortDirection[] directions, boolean includeDisabled) throws DbException;
 

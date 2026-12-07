@@ -382,11 +382,10 @@ public class MediaSqliteLayer extends GenericSqliteLayer implements MediaStorage
 	private static final String _SQL_ORDERBYREPLACE =
 		" ORDER BY {COL} {DIR};";
 
-	private static final String _SQL_MEDIAFILES_WHEREFILEEQ =
-		" file = ?";
-
-	private static final String _SQL_MEDIAFILES_WHERE_MD5_EQ =
-		" md5 = ?";
+	private static final String _SQL_MEDIAFILES_WHERE_FILE_EQ = " file = ?";
+	private static final String _SQL_MEDIAFILES_WHERE_FILE_LIKE = " file LIKE ? ESCAPE ?";
+	private static final String _SQL_MEDIAFILES_WHERE_TYPE_EQ = " type = ?";
+	private static final String _SQL_MEDIAFILES_WHERE_MD5_EQ = " md5 = ?";
 
 	private static final String SQL_TBL_MEDIAFILES_Q_MISSING =
 		"SELECT missing FROM tbl_mediafiles WHERE file=?;";
@@ -1024,8 +1023,6 @@ public class MediaSqliteLayer extends GenericSqliteLayer implements MediaStorage
 
 	@Override
 	public Collection<MediaItem> getAlbumItems (final MediaType mediaType, final MediaAlbum album) throws DbException {
-		List<MediaItem> ret;
-
 		final StringBuilder sql = new StringBuilder();
 		sql.append(_SQL_MEDIAFILESALBUMS_SELECT);
 		sql.append(",").append(SQL_TBL_ALBUM_ITEMS);
@@ -1047,18 +1044,13 @@ public class MediaSqliteLayer extends GenericSqliteLayer implements MediaStorage
 			else {
 				ps.setLong(1, album.getDbRowId());
 			}
-			final ResultSet rs = ps.executeQuery();
-			try {
-				ret = local_parseRecordSet(rs, this.itemFactory);
-			}
-			finally {
-				rs.close();
+			try (final ResultSet rs = ps.executeQuery()) {
+				return local_parseRecordSet(rs, this.itemFactory);
 			}
 		}
 		catch (final SQLException e) {
 			throw new DbException(e);
 		}
-		return ret;
 	}
 
 	@Override
@@ -1095,7 +1087,7 @@ public class MediaSqliteLayer extends GenericSqliteLayer implements MediaStorage
 
 	@Override
 	public MediaItem getByFile (final String filePath) throws DbException {
-		final String sql = _SQL_MEDIAFILES_SELECT + _SQL_WHERE + _SQL_MEDIAFILES_WHEREFILEEQ;
+		final String sql = _SQL_MEDIAFILES_SELECT + _SQL_WHERE + _SQL_MEDIAFILES_WHERE_FILE_EQ;
 		try (final PreparedStatement ps = getDbCon().prepareStatement(sql)) {
 			ps.setString(1, filePath);
 			ps.setMaxRows(2); // Ask for 1, so we know if there is more than 1.
@@ -1106,6 +1098,22 @@ public class MediaSqliteLayer extends GenericSqliteLayer implements MediaStorage
 			}
 			if (res.size() == 1) return res.get(0);
 			throw new IllegalArgumentException("File not found '" + filePath + "' (results count = " + res.size() + ").");
+		}
+		catch (final SQLException e) {
+			throw new DbException(e);
+		}
+	}
+
+	@Override
+	public List<MediaItem> getByFilePrefix(final MediaType type, final String pathPrefix) throws DbException {
+		final String sql = _SQL_MEDIAFILES_SELECT + _SQL_WHERE + _SQL_MEDIAFILES_WHERE_TYPE_EQ + _SQL_AND + _SQL_MEDIAFILES_WHERE_FILE_LIKE;
+		try (final PreparedStatement ps = getDbCon().prepareStatement(sql)) {
+			ps.setInt(1, type.getN());
+			ps.setString(2, pathPrefix + "%");
+			ps.setString(3, SqliteHelper.SEARCH_ESC);
+			try (final ResultSet rs = ps.executeQuery()) {
+				return local_parseRecordSet(rs, this.itemFactory);
+			}
 		}
 		catch (final SQLException e) {
 			throw new DbException(e);

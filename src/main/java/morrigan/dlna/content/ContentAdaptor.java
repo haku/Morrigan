@@ -231,11 +231,9 @@ public class ContentAdaptor {
 		for (final MediaAlbum album : db.getAlbums()) {
 			final Container albumC = makeContainer(objectId, albumObjectId(mlr, album), album.getName());
 
-			final File artFile = db.findAlbumCoverArt(album);
-			if (artFile != null) {
-				final Res artRes = makeArtRes(artFile, this.mediaFileLocator.albumArtId(mlr.getListRef(), album));
-				if (artRes != null) albumC.addProperty(new DIDLObject.Property.UPNP.ALBUM_ART_URI(URI.create(artRes.getValue())));
-			}
+			final MediaItem art = db.findAlbumCoverArt(album);
+			final Res artRes = makeArtRes(db, art);
+			if (artRes != null) albumC.addProperty(new DIDLObject.Property.UPNP.ALBUM_ART_URI(URI.create(artRes.getValue())));
 
 			c.addContainer(albumC);
 		}
@@ -252,7 +250,7 @@ public class ContentAdaptor {
 
 	private ContentNode makeDbAlbumNode (final String objectId, final ListRefWithTitle mlr, final MediaList db, final MediaAlbum album) throws MorriganException {
 		final Container c = makeContainer(dbSubNodeObjectId(mlr, DbSubNodeType.ALBUMS), objectId, mlr.getTitle());
-		addItemsToContainer(mlr, c, db.getAlbumItems(MediaType.TRACK, album));
+		addItemsToContainer(mlr, db, c, db.getAlbumItems(MediaType.TRACK, album));
 		return new ContentNode(c);
 	}
 
@@ -279,13 +277,13 @@ public class ContentAdaptor {
 	private ContentNode queryToContentNode (final String parentObjectId, final String objectId, final ListRefWithTitle mlr,
 			final MediaList db, final String term, final SortColumn[] sortColumns, final SortDirection[] sortDirections) throws DbException, MorriganException {
 		final Container c = makeContainer(parentObjectId, objectId, mlr.getTitle());
-		addItemsToContainer(mlr, c, db.search(MediaType.TRACK, term, MAX_ITEMS, sortColumns, sortDirections, false));
+		addItemsToContainer(mlr, db, c, db.search(MediaType.TRACK, term, MAX_ITEMS, sortColumns, sortDirections, false));
 		return new ContentNode(c);
 	}
 
-	private void addItemsToContainer (final ListRefWithTitle mlr, final Container c, final Collection<MediaItem> items) throws MorriganException {
+	private void addItemsToContainer (final ListRefWithTitle mlr, final MediaList db, final Container c, final Collection<MediaItem> items) throws MorriganException {
 		for (final MediaItem item : items) {
-			final Item i = makeItem(c, mlr.getListRef(), item);
+			final Item i = makeItem(c, mlr.getListRef(), db, item);
 			if (i != null) {
 				tagsToDescription(item, i);
 				c.addItem(i);
@@ -306,7 +304,7 @@ public class ContentAdaptor {
 
 		final List<Item> ret = new ArrayList<>();
 		for (final MediaItem item : results) {
-			final Item i = makeItem(parentContainer, mlr, item);
+			final Item i = makeItem(parentContainer, mlr, db, item);
 			if (i != null) {
 				tagsToDescription(item, i);
 				ret.add(i);
@@ -315,7 +313,7 @@ public class ContentAdaptor {
 		return ret;
 	}
 
-	private Item makeItem (final Container parentContainer, final ListRef mlr, final MediaItem mediaItem) {
+	private Item makeItem (final Container parentContainer, final ListRef mlr, final MediaList list, final MediaItem mediaItem) throws MorriganException {
 		final File file = new File(mediaItem.getFilepath());
 		final MediaFormat format = MediaFormat.identify(file);
 		if (format == null) {
@@ -323,6 +321,7 @@ public class ContentAdaptor {
 			return null;
 		}
 
+		// TODO can this be converted to prepairRemoteLocation()
 		final String objectId = this.mediaFileLocator.mediaItemId(mlr, mediaItem);
 		final String uri = this.mediaServer.uriFor(objectId);
 		final Res res = new Res(format.toMimeType(), Long.valueOf(file.length()), uri);
@@ -353,10 +352,20 @@ public class ContentAdaptor {
 
 		item.addProperty(new DIDLObject.Property.DC.DATE(UpnpHelper.DC_DATE_FORMAT.get().format(mediaItem.getDateAdded())));
 
-		final Res artRes = makeArtRes(mediaItem.findCoverArt(), this.mediaFileLocator.mediaItemArtId(mlr, mediaItem));
+		final MediaItem art = list.findCoverArt(mediaItem);
+		final Res artRes = makeArtRes(list, art);
 		if (artRes != null) item.addResource(artRes);
 
 		return item;
+	}
+
+	private Res makeArtRes(final MediaList list, final MediaItem art) {
+		if (art == null) return null;
+
+		final String artUri = list.prepairRemoteLocation(art, this.mediaServer);
+		if (artUri == null) return null;
+
+		return new Res(MimeType.valueOf(art.getMimeType()), Long.valueOf(art.getFileSize()), artUri);
 	}
 
 	private static void tagsToDescription (final MediaItem mediaItem, final Item item) throws MorriganException {
@@ -375,20 +384,6 @@ public class ContentAdaptor {
 			}
 			if (s != null) item.replaceFirstProperty(new DC.DESCRIPTION(s.toString()));
 		}
-	}
-
-	private Res makeArtRes (final File artFile, final String id) {
-		if (artFile == null) return null;
-
-		final MediaFormat artFormat = MediaFormat.identify(artFile);
-		if (artFormat == null) {
-			LOG.warn("Ignoring art file of unsupported type: {}", artFile);
-			return null;
-		}
-		final MimeType artMimeType = artFormat.toMimeType();
-
-		final String artUri = this.mediaServer.uriFor(id);
-		return new Res(artMimeType, Long.valueOf(artFile.length()), artUri);
 	}
 
 	private String localMmdbObjectId (final ListRefWithTitle mlr) {
@@ -433,8 +428,8 @@ public class ContentAdaptor {
 	}
 
 	private static String makeAlbumObjectId (final ListRef mlr, final MediaAlbum album) {
-		return String.format("alb-%s-%s", safeName(album.getName()),
-				HashHelper.sha1(String.format("%s-%s", mlr.getListId(), album.getName())));
+		return String.format("alb-%s-%s", safeName(album.getId()),
+				HashHelper.sha1(String.format("%s-%s", mlr.getListId(), album.getId())));
 	}
 
 	private static Container makeContainer (final String parentContainerId, final String id, final String title) {

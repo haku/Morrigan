@@ -2,7 +2,6 @@ package morrigan.model.media.internal;
 
 import java.io.File;
 import java.io.IOException;
-import java.io.OutputStream;
 import java.math.BigInteger;
 import java.util.AbstractList;
 import java.util.ArrayList;
@@ -289,12 +288,6 @@ public abstract class AbstractMediaList extends AbstractList<AbstractItem> imple
 
 //	- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 //	Actions.
-
-	@Override
-	public void copyItemFile (final MediaItem item, final OutputStream os) throws MorriganException {
-		// TODO implement this when it is needed.
-		throw new UnsupportedOperationException("Not implemented.");
-	}
 
 	@Override
 	public File copyItemFile (final MediaItem mi, final File targetDirectory) throws MorriganException {

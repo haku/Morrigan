@@ -5,7 +5,6 @@ import java.util.Enumeration;
 import java.util.Iterator;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
-import java.util.stream.Collectors;
 
 import javax.servlet.ServletOutputStream;
 import javax.servlet.http.HttpServletRequest;
@@ -41,7 +40,7 @@ public class RpcContentServlet implements ContentServer {
 	}
 
 	@Override
-	public void doHead(HttpServletRequest req, HttpServletResponse resp, String listId, String itemId) throws IOException {
+	public void doHead(final HttpServletRequest req, final HttpServletResponse resp, final String listId, final String itemId) throws IOException {
 		final MediaBlockingStub stub = this.rpcClient.getMediaBlockingStub(listId);
 
 		// TODO cache hasMedia() calls for a few seconds to make it more efficient when vlc decides to make loads of requests seek through the file.
@@ -51,15 +50,34 @@ public class RpcContentServlet implements ContentServer {
 			return;
 		}
 
+		if (can304(hasMedia, req, resp)) return;
+
 		final MediaItem item = hasMedia.getItem();
 		resp.setContentLengthLong(item.getFileLength());
 		resp.setContentType(item.getMimeType());
-		resp.setDateHeader("Last-Modified", item.getFileModifiedMillis());
+		resp.setDateHeader(HttpHeader.LAST_MODIFIED.asString(), item.getFileModifiedMillis());
 	}
 
 	@Override
 	public void doGet(final HttpServletRequest req, final HttpServletResponse resp, final String listId, final String itemId) throws IOException {
 		final MediaBlockingStub stub = this.rpcClient.getMediaBlockingStub(listId);
+		serveItemHttp(stub, itemId, req, resp);
+	}
+
+	private static boolean can304(final HasMediaReply hasMedia, final HttpServletRequest req, final HttpServletResponse resp) {
+		final long ifModTime = req.getDateHeader(HttpHeader.IF_MODIFIED_SINCE.toString());
+		if (ifModTime <= 0L || ifModTime < hasMedia.getItem().getFileModifiedMillis()) return false;
+
+		resp.reset();
+		resp.setStatus(HttpServletResponse.SC_NOT_MODIFIED);
+		return true;
+	}
+
+	protected static void serveItemHttp(
+			final MediaBlockingStub stub,
+			final String itemId,
+			final HttpServletRequest req,
+			final HttpServletResponse resp) throws IOException {
 
 		// TODO cache hasMedia() calls for a few seconds to make it more efficient when vlc decides to make loads of requests seek through the file.
 		final HasMediaReply hasMedia = stub.hasMedia(HasMediaRequest.newBuilder().setId(itemId).build());
@@ -68,11 +86,12 @@ public class RpcContentServlet implements ContentServer {
 			return;
 		}
 
-		final List<InclusiveByteRange> httpRanges;
-		final List<MediaToadProto.Range> rpcRanges;
+		if (can304(hasMedia, req, resp)) return;
+
 		final Enumeration<String> rangesHeaders = req.getHeaders(HttpHeader.RANGE.asString());
+		final InclusiveByteRange range;
 		if (rangesHeaders != null && rangesHeaders.hasMoreElements()) {
-			httpRanges = InclusiveByteRange.satisfiableRanges(rangesHeaders, hasMedia.getItem().getFileLength());
+			final List<InclusiveByteRange> httpRanges = InclusiveByteRange.satisfiableRanges(rangesHeaders, hasMedia.getItem().getFileLength());
 
 			if (httpRanges == null || httpRanges.size() == 0) {
 				resp.sendError(HttpServletResponse.SC_REQUESTED_RANGE_NOT_SATISFIABLE);
@@ -85,20 +104,21 @@ public class RpcContentServlet implements ContentServer {
 				LOG.error("Multiple values in Range header not implemented: {}", httpRanges);
 				return;
 			}
-
-			rpcRanges = httpRanges.stream().map((r) -> MediaToadProto.Range.newBuilder().setFirst(r.getFirst()).setLast(r.getLast()).build())
-					.collect(Collectors.toList());
+			range = httpRanges.get(0);
 		}
 		else {
-			httpRanges = null;
-			rpcRanges = null;
+			range = null;
 		}
 
 		// TODO convert StatusRuntimeException to 404, etc.
 		// TODO better timeout / deadline handling.
 
 		final ReadMediaRequest.Builder rpcReq = ReadMediaRequest.newBuilder().setId(itemId);
-		if (rpcRanges != null && rpcRanges.size() > 0) rpcReq.addAllRange(rpcRanges);
+		if (range != null) {
+			rpcReq.addRange(MediaToadProto.Range.newBuilder()
+					.setFirst(range.getFirst())
+					.setLast(range.getLast()).build());
+		}
 
 		try (final CancellableContext context = Context.current().withCancellation()) {
 			final Context previousContext = context.attach();
@@ -110,16 +130,16 @@ public class RpcContentServlet implements ContentServer {
 				final ReadMediaReply first = replies.next();
 
 				resp.setContentType(first.getMimeType());
+				resp.setDateHeader(HttpHeader.LAST_MODIFIED.asString(), hasMedia.getItem().getFileModifiedMillis());
 
-				if (httpRanges != null && httpRanges.size() > 0) {
+				if (range != null) {
 					if (!first.hasRangeIndex()) {
 						resp.sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR, "range_index missing from ReadMediaReply.");
-						LOG.warn("range_index missing from ReadMediaReply from {} for: {}", listId, itemId);
+						LOG.warn("range_index missing from ReadMediaReply for: {}", itemId);
 						return;
 					}
 
 					resp.setStatus(HttpServletResponse.SC_PARTIAL_CONTENT);
-					final InclusiveByteRange range = httpRanges.get(first.getRangeIndex());
 					resp.setContentLengthLong(range.getSize());
 					resp.setHeader(HttpHeader.ACCEPT_RANGES.asString(), "bytes");
 					resp.setHeader(HttpHeader.CONTENT_RANGE.asString(), range.toHeaderRangeString(first.getTotalFileLength()));

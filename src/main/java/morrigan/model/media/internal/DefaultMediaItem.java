@@ -364,11 +364,6 @@ public class DefaultMediaItem implements MediaItem {
 	}
 
 	@Override
-	public File findCoverArt () {
-		return CoverArtHelper.findCoverArt(this);
-	}
-
-	@Override
 	public String getCoverArtRemoteLocation () {
 		return null;
 	}

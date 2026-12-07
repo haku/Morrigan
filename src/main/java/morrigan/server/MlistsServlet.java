@@ -302,13 +302,13 @@ public class MlistsServlet extends HttpServlet {
 			}
 		}
 		else if (path != null && path.equals(PATH_ALBUMS) && afterPath != null && afterPath.length() > 0) {
-			final String albumName = URLDecoder.decode(afterPath, "UTF-8");
-			final MediaAlbum album = mmdb.getAlbum(albumName);
+			final String albumId = URLDecoder.decode(afterPath, "UTF-8");
+			final MediaAlbum album = mmdb.getAlbumById(albumId);
 			if (album != null) {
 				postToMmdbAlbum(req, resp, action, mmdb, album);
 			}
 			else {
-				ServletHelper.error(resp, HttpServletResponse.SC_NOT_FOUND, "HTTP error 404 unknown album '" + albumName + "' desu~");
+				ServletHelper.error(resp, HttpServletResponse.SC_NOT_FOUND, "HTTP error 404 unknown album '" + albumId + "' desu~");
 			}
 		}
 		else {
@@ -556,11 +556,8 @@ public class MlistsServlet extends HttpServlet {
 						ServletHelper.returnFile(file, item.getMimeType(), null, req.getHeader("Range"), resp);
 					}
 					else {
-						final long lastModified = System.currentTimeMillis() - TimeUnit.HOURS.toMillis(1); // Falsify.
-						if (ServletHelper.checkCanReturn304(lastModified, req, resp)) return;
-						// TODO pass through length and modified date?
-						ServletHelper.prepForReturnFile(0, System.currentTimeMillis(), item.getMimeType(), null, resp);
-						mmdb.copyItemFile(item, resp.getOutputStream());
+						// TODO image resizer?
+						mmdb.serveItemHttp(item, req, resp);
 						resp.flushBuffer();
 					}
 				}
@@ -602,13 +599,13 @@ public class MlistsServlet extends HttpServlet {
 		}
 		else if (path.equals(PATH_ALBUMS)) {
 			if (afterPath != null && afterPath.length() > 0) {
-				final String albumName = URLDecoder.decode(afterPath, "UTF-8");
-				final MediaAlbum album = mmdb.getAlbum(albumName);
+				final String albumId = URLDecoder.decode(afterPath, "UTF-8");
+				final MediaAlbum album = mmdb.getAlbumById(albumId);
 				if (album != null) {
 					printAlbum(resp, mmdb, album);
 				}
 				else {
-					ServletHelper.error(resp, HttpServletResponse.SC_NOT_FOUND, "HTTP error 404 unknown album '" + albumName + "' desu~");
+					ServletHelper.error(resp, HttpServletResponse.SC_NOT_FOUND, "HTTP error 404 unknown album '" + albumId + "' desu~");
 				}
 			}
 			else {
@@ -916,25 +913,17 @@ public class MlistsServlet extends HttpServlet {
 	}
 
 	public static void printAlbumBody (final DataWriter dw, final MediaList ml, final MediaAlbum album) throws SAXException, MorriganException {
+		FeedHelper.addElement(dw, "id", album.getId());
 		FeedHelper.addElement(dw, "name", album.getName());
 		FeedHelper.addLink(dw, fileLink(album), "self");
 		FeedHelper.addElement(dw, "trackcount", album.getTrackCount());
-		final File artFile = ml.findAlbumCoverArt(album);
-		if (artFile != null) {
-			FeedHelper.addLink(dw, fileLink(artFile), "cover");
+		final MediaItem art = ml.findAlbumCoverArt(album);
+		if (art != null) {
+			FeedHelper.addLink(dw, fileLink(art), "cover");
 		}
 	}
 
 //	- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-
-	private static String fileLink (final File f) {
-		try {
-			return URLEncoder.encode(f.getAbsolutePath(), "UTF-8");
-		}
-		catch (final UnsupportedEncodingException e) {
-			throw new RuntimeException(e);
-		}
-	}
 
 	public static String fileLink (final MediaItem mi) {
 		try {
@@ -949,7 +938,7 @@ public class MlistsServlet extends HttpServlet {
 
 	private static String fileLink (final MediaAlbum album) {
 		try {
-			return URLEncoder.encode(album.getName(), "UTF-8");
+			return URLEncoder.encode(album.getId(), "UTF-8");
 		}
 		catch (final UnsupportedEncodingException e) {
 			throw new RuntimeException(e);

@@ -1,12 +1,17 @@
 package morrigan.rpc.client;
 
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.stream.Collectors;
+
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
 
 import org.apache.commons.lang3.StringUtils;
 
@@ -18,6 +23,10 @@ import mediatoad.rpc.MediaToadProto;
 import mediatoad.rpc.MediaToadProto.ExcludedChange;
 import mediatoad.rpc.MediaToadProto.HasMediaReply;
 import mediatoad.rpc.MediaToadProto.HasMediaRequest;
+import mediatoad.rpc.MediaToadProto.ListAlbumsReply;
+import mediatoad.rpc.MediaToadProto.ListAlbumsRequest;
+import mediatoad.rpc.MediaToadProto.ListNodeReply;
+import mediatoad.rpc.MediaToadProto.ListNodeRequest;
 import mediatoad.rpc.MediaToadProto.RecordPlaybackRequest;
 import mediatoad.rpc.MediaToadProto.SearchReply;
 import mediatoad.rpc.MediaToadProto.SearchRequest;
@@ -37,6 +46,7 @@ import morrigan.model.media.EphemeralMediaList;
 import morrigan.model.media.FileExistance;
 import morrigan.model.media.ListRef;
 import morrigan.model.media.MatchMode;
+import morrigan.model.media.MediaAlbum;
 import morrigan.model.media.MediaItem;
 import morrigan.model.media.MediaItem.MediaType;
 import morrigan.model.media.MediaList;
@@ -44,6 +54,7 @@ import morrigan.model.media.MediaTag;
 import morrigan.model.media.SortColumn;
 import morrigan.model.media.SortColumn.SortDirection;
 import morrigan.model.media.TagAndCount;
+import morrigan.model.media.internal.MediaAlbumImpl;
 import morrigan.player.contentproxy.ContentProxy;
 import morrigan.sqlitewrapper.DbException;
 
@@ -185,16 +196,76 @@ public abstract class RpcMediaList extends EphemeralMediaList {
 		return mi;
 	}
 
+	protected List<MediaItem> makePlayableItems(final List<MediaToadProto.MediaItem> items) {
+		// might be more efficient to do this filtering server side but currently no api for that.
+		return items.stream()
+				.filter(i -> i.getMimeType().startsWith("audio/") || i.getMimeType().startsWith("video/"))
+				.map(i -> makeItem(i))
+				.toList();
+	}
+
+	protected ListNodeReply listNodeRpc(final String nodeId) throws MorriganException {
+		try {
+			final ListNodeRequest.Builder req = ListNodeRequest.newBuilder().setNodeId(nodeId);
+			if (this.ri.getCollectionName() != null) req.setCollectionName(this.ri.getCollectionName());
+			return blockingStub().listNode(req.build());
+		}
+		catch (final StatusRuntimeException e) {
+			throw new MorriganException("listNode() RPC failed: " + e.toString(), e);
+		}
+	}
+
 	@Override
 	public String prepairRemoteLocation(final MediaItem item, final ContentProxy contentProxy) {
 		return contentProxy.makeUri(this.rpcContentServer, this.ri.getLocalIdentifier(), item.getRemoteId());
 	}
 
 	@Override
-	public String prepairArtRemoteLocation(final MediaItem item, final ContentProxy contentProxy) {
+	public Collection<MediaAlbum> getAlbums() throws MorriganException {
+		final ListAlbumsReply resp;
+		try {
+			resp = blockingStub().listAlbums(ListAlbumsRequest.newBuilder().build());
+		}
+		catch (final StatusRuntimeException e) {
+			throw new MorriganException("listAlbums() RPC failed: " + e.toString(), e);
+		}
+
+		return resp.getAlbumList().stream()
+				.map(a -> {
+					final MediaItem art = a.hasArt() ? makeItem(a.getArt()) : null;
+					return (MediaAlbum) new MediaAlbumImpl(a.getNodeId(), a.getTitle(), a.getAudioItemCount() + a.getVideoItemCount(), art);
+				})
+				.toList();
+	}
+
+	@Override
+	public MediaAlbum getAlbumById(final String id) throws MorriganException {
+		final ListNodeReply resp = listNodeRpc(id);
+		final MediaToadProto.MediaNode n = resp.getNode();
+		return new MediaAlbumImpl(n.getId(), n.getTitle(), resp.getItemCount(), makeItem(n.getArt()));  // FIXME this is technically the wrong item count.
+	}
+
+	@Override
+	public Collection<MediaItem> getAlbumItems(final MediaType mediaType, final MediaAlbum album) throws MorriganException {
+		final ListNodeReply resp = listNodeRpc(album.getId());
+		return makePlayableItems(resp.getItemList());
+	}
+
+	@Override
+	public MediaItem findCoverArt(final MediaItem item) throws MorriganException {
 		final MediaToadProto.MediaItem rpcItem = ((RpcMediaItem) item).getRpcItem();
 		if (!rpcItem.hasArt()) return null;
-		return contentProxy.makeUri(this.rpcContentServer, this.ri.getLocalIdentifier(), rpcItem.getArt().getId());
+		return makeItem(rpcItem.getArt());
+	}
+
+	@Override
+	public MediaItem findAlbumCoverArt(final MediaAlbum album) throws MorriganException {
+		return album.getArt();
+	}
+
+	@Override
+	public void serveItemHttp(final MediaItem item, final HttpServletRequest req, final HttpServletResponse resp) throws IOException {
+		RpcContentServlet.serveItemHttp(blockingStub(), item.getId(), req, resp);
 	}
 
 	protected String addAudioOrVideoFilter(final String term) {

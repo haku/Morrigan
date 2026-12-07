@@ -1,12 +1,15 @@
 package morrigan.model.media;
 
 import java.io.File;
-import java.io.OutputStream;
+import java.io.IOException;
 import java.math.BigInteger;
 import java.util.Collection;
 import java.util.Date;
 import java.util.List;
 import java.util.UUID;
+
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
 
 import org.apache.commons.lang3.StringUtils;
 
@@ -83,8 +86,8 @@ public interface MediaList extends List<AbstractItem> {
 		return item.getRemoteLocation();
 	}
 
-	default String prepairArtRemoteLocation(MediaItem item, ContentProxy contentProxy) {
-		return item.getCoverArtRemoteLocation();
+	default MediaItem findCoverArt(MediaItem item) throws MorriganException {
+		return null;
 	}
 
 	default boolean canMakeView() {
@@ -126,12 +129,11 @@ public interface MediaList extends List<AbstractItem> {
 	void setRemoteLocation (MediaItem track, String remoteLocation) throws MorriganException; // TODO unused?
 	void persistTrackData (MediaItem track) throws MorriganException;
 
-	/**
-	 * This will flush the OutputStream.
-	 * This will not close the output stream.
-	 */
-	void copyItemFile (MediaItem item, OutputStream os) throws MorriganException;
 	File copyItemFile (MediaItem item, File targetDirectory) throws MorriganException;
+
+	default void serveItemHttp(MediaItem item, HttpServletRequest req, HttpServletResponse resp) throws IOException {
+		throw new UnsupportedOperationException("Not implemented.");
+	}
 
 	// TODO CLEANUP move tag methods that are only used by DBs to MediaDb.
 	// TODO move tag methods to MediaItem?
@@ -163,7 +165,7 @@ public interface MediaList extends List<AbstractItem> {
 	/**
 	 * Get album, or null if not found.
 	 */
-	MediaAlbum getAlbum (String name) throws MorriganException;
+	MediaAlbum getAlbumById(String id) throws MorriganException;
 	void removeAlbum (MediaAlbum album) throws MorriganException;
 	Collection<MediaAlbum> getAlbums () throws MorriganException;
 	Collection<MediaItem> getAlbumItems (MediaType mediaType, MediaAlbum album) throws MorriganException;
@@ -178,9 +180,9 @@ public interface MediaList extends List<AbstractItem> {
 	int removeFromAllAlbums (IDbItem item) throws MorriganException;
 
 	/**
-	 * @return File path to cover art or null.
+	 * @return Cover art item or null.
 	 */
-	File findAlbumCoverArt(MediaAlbum album) throws MorriganException;
+	MediaItem findAlbumCoverArt(MediaAlbum album) throws MorriganException;
 
 	default List<MediaItem> search (MediaType mediaType, String term, int maxResults) throws MorriganException {
 		return search(mediaType, term, maxResults, (SortColumn[]) null, (SortDirection[]) null, false);

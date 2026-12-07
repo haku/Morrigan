@@ -62,11 +62,6 @@ public abstract class EphemeralItem implements MediaItem {
 	}
 
 	@Override
-	public File findCoverArt () {
-		return null;
-	}
-
-	@Override
 	public boolean isEnabled () {
 		return true;
 	}
