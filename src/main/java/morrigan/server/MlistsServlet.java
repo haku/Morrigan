@@ -19,7 +19,9 @@ import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 
+import org.apache.commons.io.output.UnsynchronizedByteArrayOutputStream;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.Strings;
 import org.eclipse.jetty.util.ajax.JSON;
 import org.xml.sax.SAXException;
 
@@ -556,7 +558,34 @@ public class MlistsServlet extends HttpServlet {
 						ServletHelper.returnFile(file, item.getMimeType(), null, req.getHeader("Range"), resp);
 					}
 					else {
-						// TODO image resizer?
+						final Integer resize = ServletHelper.readParamInteger(req, PARAM_RESIZE);
+						if (resize != null) {
+							if (!Strings.CI.startsWith(item.getMimeType(), "image/")) {
+								ServletHelper.error(resp, HttpServletResponse.SC_BAD_REQUEST, "Not an image: " + item.getMimeType());
+								return;
+							}
+							if (item.getFileSize() > 10 * 1024 * 1024) {
+								ServletHelper.error(resp, HttpServletResponse.SC_BAD_REQUEST, "Image too big.");
+								return;
+							}
+
+							final File cached = ImageResizer.getCached(item.getId(), item.getDateLastModified().getTime(), resize, this.config);
+							if (cached != null) {
+								// TODO support if-not-modified
+								// replace with serveFile(file, type, req, resp) that does i-n-m, range, etc
+								ServletHelper.returnFile(cached, ImageResizer.FORMAT_TYPE.getMimeType(), null, req.getHeader("Range"), resp);
+								return;
+							}
+
+							final UnsynchronizedByteArrayOutputStream buffer = UnsynchronizedByteArrayOutputStream.builder()
+									.setBufferSize((int) item.getFileSize())
+									.get();
+							mmdb.copyItemToOutputStream(item, buffer);
+							final File resizedFile = ImageResizer.resizeFile(buffer.toInputStream(), item.getId(), item.getDateLastModified().getTime(), resize, this.config);
+							ServletHelper.returnFile(resizedFile, ImageResizer.FORMAT_TYPE.getMimeType(), null, req.getHeader("Range"), resp);
+							return;
+						}
+
 						mmdb.serveItemHttp(item, req, resp);
 						resp.flushBuffer();
 					}

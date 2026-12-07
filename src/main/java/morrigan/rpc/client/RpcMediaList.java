@@ -1,10 +1,12 @@
 package morrigan.rpc.client;
 
 import java.io.IOException;
+import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
@@ -27,6 +29,8 @@ import mediatoad.rpc.MediaToadProto.ListAlbumsReply;
 import mediatoad.rpc.MediaToadProto.ListAlbumsRequest;
 import mediatoad.rpc.MediaToadProto.ListNodeReply;
 import mediatoad.rpc.MediaToadProto.ListNodeRequest;
+import mediatoad.rpc.MediaToadProto.ReadMediaReply;
+import mediatoad.rpc.MediaToadProto.ReadMediaRequest;
 import mediatoad.rpc.MediaToadProto.RecordPlaybackRequest;
 import mediatoad.rpc.MediaToadProto.SearchReply;
 import mediatoad.rpc.MediaToadProto.SearchRequest;
@@ -266,6 +270,12 @@ public abstract class RpcMediaList extends EphemeralMediaList {
 	@Override
 	public void serveItemHttp(final MediaItem item, final HttpServletRequest req, final HttpServletResponse resp) throws IOException {
 		RpcContentServlet.serveItemHttp(false, blockingStub(), item.getId(), req, resp);
+	}
+
+	@Override
+	public void copyItemToOutputStream(final MediaItem item, final OutputStream os) throws IOException {
+		final Iterator<ReadMediaReply> replies = blockingStub().readMedia(ReadMediaRequest.newBuilder().setId(item.getId()).build());
+		while (replies.hasNext()) replies.next().getContent().writeTo(os);
 	}
 
 	protected String addAudioOrVideoFilter(final String term) {

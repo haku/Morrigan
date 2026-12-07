@@ -7,6 +7,7 @@ import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
 
 import javax.imageio.IIOImage;
 import javax.imageio.ImageIO;
@@ -30,22 +31,38 @@ public class ImageResizer {
 
 	private static final Object[] LOCK = new Object[0];
 
-	public static File resizeFile (final File inF, final Integer size, final Config config) throws IOException {
-		if (!inF.exists()) throw new IllegalArgumentException("File does not exist: " + inF.getAbsolutePath());
-		if (size < 16 || size > 1000) throw new IllegalArgumentException("Invalid size: " + size);
+	public static File getCached(final String name, final long lastModMillis, final int size, final Config config) {
+		final File outF = nameToOutputFile(name, size, config);
+		if (outF.exists() && outF.lastModified() > lastModMillis) return outF;
+		return null;
+	}
 
-		final File outF = new File(config.getResizedDir(), ChecksumHelper.md5(inF.getAbsolutePath()).toString(16) + "_" + size);
+	private static File nameToOutputFile(final String name, final int size, final Config config) {
+		if (size < 16 || size > 1000) throw new IllegalArgumentException("Invalid size: " + size);
+		return new File(config.getResizedDir(), ChecksumHelper.md5(name).toString(16) + "_" + size);
+	}
+
+	public static File resizeFile (final File inF, final int size, final Config config) throws IOException {
+		if (!inF.exists()) throw new IllegalArgumentException("File does not exist: " + inF.getAbsolutePath());
+		final File outF = nameToOutputFile(inF.getAbsolutePath(), size, config);
 		if (outF.exists() && outF.lastModified() > inF.lastModified()) return outF;
 
 		synchronized (LOCK) {
-			return scaleImageToFile(inF, size, outF);
+			return scaleImageToFile(ImageIO.read(inF), size, outF);
 		}
 	}
 
-	private static File scaleImageToFile (final File inF, final Integer size, final File outF) throws IOException {
-		final BufferedImage inImg = ImageIO.read(inF);
+	public static File resizeFile(final InputStream is, final String name, final long lastModMillis, final int size, final Config config) throws IOException {
+		final File outF = nameToOutputFile(name, size, config);
+		if (outF.exists() && outF.lastModified() > lastModMillis) return outF;
 
-		if (inImg.getWidth() < 1 || inImg.getHeight() < 1) throw new IllegalArgumentException("Image too small: " + inF.getAbsolutePath());
+		synchronized (LOCK) {
+			return scaleImageToFile(ImageIO.read(is), size, outF);
+		}
+	}
+
+	private static File scaleImageToFile (final BufferedImage inImg, final Integer size, final File outF) throws IOException {
+		if (inImg.getWidth() < 1 || inImg.getHeight() < 1) throw new IllegalArgumentException("Image too small.");
 
 		final int width, height;
 		if (inImg.getWidth() == inImg.getHeight()) {

@@ -2,6 +2,7 @@ package morrigan.model.media;
 
 import java.io.File;
 import java.io.IOException;
+import java.io.OutputStream;
 import java.math.BigInteger;
 import java.util.Collection;
 import java.util.Date;
@@ -132,6 +133,10 @@ public interface MediaList extends List<AbstractItem> {
 	File copyItemFile (MediaItem item, File targetDirectory) throws MorriganException;
 
 	default void serveItemHttp(MediaItem item, HttpServletRequest req, HttpServletResponse resp) throws IOException {
+		throw new UnsupportedOperationException("Not implemented.");
+	}
+
+	default void copyItemToOutputStream(MediaItem item, OutputStream os) throws IOException {
 		throw new UnsupportedOperationException("Not implemented.");
 	}
 
