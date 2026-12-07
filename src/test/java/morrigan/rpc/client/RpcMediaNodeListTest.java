@@ -8,6 +8,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import java.util.List;
+
 import org.junit.Before;
 import org.junit.Test;
 
@@ -20,6 +22,7 @@ import mediatoad.rpc.MediaToadProto.ListNodeRequest;
 import mediatoad.rpc.MediaToadProto.MediaTag;
 import morrigan.model.media.ListRef;
 import morrigan.model.media.MediaItem;
+import morrigan.model.media.MediaNode;
 import morrigan.player.PlaybackOrder;
 
 public class RpcMediaNodeListTest {
@@ -49,6 +52,32 @@ public class RpcMediaNodeListTest {
 	@Test
 	public void itHasNodeTitle() throws Exception {
 		assertEquals("title", this.undertest.getListName());
+	}
+
+	@Test
+	public void itDoesListThings() throws Exception {
+		final MediaToadProto.MediaNode pn1 = MediaToadProto.MediaNode.newBuilder().setId("n1").build();
+		final MediaToadProto.MediaNode pn2 = MediaToadProto.MediaNode.newBuilder().setId("n2").build();
+		final MediaToadProto.MediaItem pi1 = MediaToadProto.MediaItem.newBuilder().setId("item 1").setMimeType("audio/mp4").build();
+		when(this.blockingStub.listNode(any(ListNodeRequest.class))).thenReturn(ListNodeReply.newBuilder()
+				.addChild(pn1).addChild(pn2).addItem(pi1).build());
+
+		this.undertest.read();
+		final MediaNode n0 = (MediaNode) this.undertest.get(0);
+		final MediaNode n1 = (MediaNode) this.undertest.get(1);
+		final MediaItem i0 = (MediaItem) this.undertest.get(2);
+
+		assertEquals(3, this.undertest.size());
+		assertEquals(pn1.getId(), n0.getId());
+		assertEquals(pn2.getId(), n1.getId());
+		assertEquals(pi1.getId(), i0.getId());
+
+		assertEquals(0, this.undertest.indexOf(n0));
+		assertEquals(1, this.undertest.indexOf(n1));
+		assertEquals(2, this.undertest.indexOf(i0));
+		assertEquals(-1, this.undertest.indexOf(new Object()));
+
+		assertEquals(List.of(n0, n1), this.undertest.getSubNodes());
 	}
 
 	@Test

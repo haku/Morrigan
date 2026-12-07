@@ -95,8 +95,12 @@ public class RpcMediaNodeList extends RpcMediaList {
 		if (i >= 0) return i;
 
 		if (!(o instanceof MediaItem)) return -1;
+
 		final MediaItem mi = (MediaItem) o;
-		return this.mediaItemIds.indexOf(mi.getRemoteId());
+		final int j = this.mediaItemIds.indexOf(mi.getRemoteId());
+		if (j >= 0) return this.mediaNodes.size() + j;
+
+		return -1;
 	}
 
 	@Override
