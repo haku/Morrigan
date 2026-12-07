@@ -3,6 +3,7 @@ package morrigan.model.media.internal.db;
 import morrigan.model.exceptions.MorriganException;
 import morrigan.model.media.MediaList;
 
+// TODO merge into parent class
 public class LocalMediaDb extends AbstractMediaDb {
 
 	protected LocalMediaDb (final String listName, final MediaDbConfig config) {
