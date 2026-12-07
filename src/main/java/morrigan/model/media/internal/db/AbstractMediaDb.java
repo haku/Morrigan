@@ -1,6 +1,7 @@
 package morrigan.model.media.internal.db;
 
 import java.io.File;
+import java.io.IOException;
 import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -9,6 +10,9 @@ import java.util.Date;
 import java.util.List;
 import java.util.UUID;
 import java.util.logging.Logger;
+
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
 
 import morrigan.model.db.IDbItem;
 import morrigan.model.exceptions.MorriganException;
@@ -34,10 +38,12 @@ import morrigan.model.media.TagAndCount;
 import morrigan.model.media.internal.AbstractMediaList;
 import morrigan.model.media.internal.CoverArtHelper;
 import morrigan.model.media.internal.ItemTagsImpl;
+import morrigan.model.media.internal.LocalMediaContentServer;
 import morrigan.model.media.internal.MediaPictureListHelper;
 import morrigan.model.media.internal.MediaTrackListHelper;
 import morrigan.player.OrderResolver;
 import morrigan.player.PlaybackOrder;
+import morrigan.player.contentproxy.ContentProxy;
 import morrigan.sqlitewrapper.DbException;
 import morrigan.util.StringHelper;
 
@@ -50,6 +56,7 @@ public abstract class AbstractMediaDb extends AbstractMediaList implements Media
 
 	private final MediaDbConfig config;
 	private final String searchTerm;
+	private final LocalMediaContentServer contentServer;
 
 	private MediaStorageLayer dbLayer;
 	private SortColumn librarySort;
@@ -74,6 +81,8 @@ public abstract class AbstractMediaDb extends AbstractMediaList implements Media
 		else {
 			this.searchTerm = null;
 		}
+
+		this.contentServer = new LocalMediaContentServer(this);
 	}
 
 	@SuppressWarnings("deprecation")
@@ -454,6 +463,16 @@ public abstract class AbstractMediaDb extends AbstractMediaList implements Media
 	@Override
 	public MediaItem findAlbumCoverArt (final MediaAlbum album) throws MorriganException {
 		return CoverArtHelper.findCoverArt(getAlbumItems(MediaType.PICTURE, album));
+	}
+
+	@Override
+	public String prepairRemoteLocation(final MediaItem item, final ContentProxy contentProxy) {
+		return contentProxy.makeUri(this.contentServer, getListRef().getListId(), item.getFilepath());
+	}
+
+	@Override
+	public void serveItemHttp(final MediaItem item, final HttpServletRequest req, final HttpServletResponse resp) throws IOException {
+		LocalMediaContentServer.serveItemHttp(false, req, resp, this, item);
 	}
 
 //	- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -

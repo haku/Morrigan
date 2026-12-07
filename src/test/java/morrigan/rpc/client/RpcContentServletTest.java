@@ -63,7 +63,7 @@ public class RpcContentServletTest {
 						.build())
 				.build());
 
-		this.undertest.doHead(this.req, this.resp, LIST_ID, "my-item");
+		this.undertest.doHeadOrGet(true, this.req, this.resp, LIST_ID, "my-item");
 		assertEquals(200, this.resp.getStatus());
 		assertEquals("", this.resp.getOutputAsString());
 		assertEquals(1234567890, this.resp.getContentLength());
@@ -80,12 +80,12 @@ public class RpcContentServletTest {
 				.build());
 
 		this.req.addHeader("If-Modified-Since", "Fri, 13 Feb 2009 23:31:30 GMT");
-		this.undertest.doGet(this.req, this.resp, LIST_ID, "my-item");
+		this.undertest.doHeadOrGet(false, this.req, this.resp, LIST_ID, "my-item");
 		assertEquals(304, this.resp.getStatus());
 
 		this.resp.reset();
 		this.req.addHeader("If-Modified-Since", "Fri, 13 Feb 2009 23:31:31 GMT");
-		this.undertest.doGet(this.req, this.resp, LIST_ID, "my-item");
+		this.undertest.doHeadOrGet(false, this.req, this.resp, LIST_ID, "my-item");
 		assertEquals(304, this.resp.getStatus());
 	}
 
@@ -106,7 +106,7 @@ public class RpcContentServletTest {
 
 		this.req.addHeader("If-Modified-Since", "Fri, 13 Feb 2009 23:31:29 GMT");
 
-		this.undertest.doGet(this.req, this.resp, LIST_ID, "my-item");
+		this.undertest.doHeadOrGet(false, this.req, this.resp, LIST_ID, "my-item");
 		assertEquals(200, this.resp.getStatus());
 		assertEquals("0123456789", this.resp.getOutputAsString());
 		assertEquals(10, this.resp.getContentLength());
@@ -139,7 +139,7 @@ public class RpcContentServletTest {
 								.build())
 						.iterator());
 
-		this.undertest.doGet(this.req, this.resp, LIST_ID, "my-item");
+		this.undertest.doHeadOrGet(false, this.req, this.resp, LIST_ID, "my-item");
 		assertEquals(206, this.resp.getStatus());
 		assertEquals("34567", this.resp.getOutputAsString());
 		assertEquals(5, this.resp.getContentLength());

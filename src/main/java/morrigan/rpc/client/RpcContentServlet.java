@@ -40,40 +40,13 @@ public class RpcContentServlet implements ContentServer {
 	}
 
 	@Override
-	public void doHead(final HttpServletRequest req, final HttpServletResponse resp, final String listId, final String itemId) throws IOException {
+	public void doHeadOrGet(boolean isHead, HttpServletRequest req, HttpServletResponse resp, String listId, String itemId) throws IOException {
 		final MediaBlockingStub stub = this.rpcClient.getMediaBlockingStub(listId);
-
-		// TODO cache hasMedia() calls for a few seconds to make it more efficient when vlc decides to make loads of requests seek through the file.
-		final HasMediaReply hasMedia = stub.hasMedia(HasMediaRequest.newBuilder().setId(itemId).build());
-		if (hasMedia.getExistence() != FileExistance.EXISTS) {
-			resp.sendError(HttpServletResponse.SC_NOT_FOUND, "Media not found in remote system: " + itemId);
-			return;
-		}
-
-		if (can304(hasMedia, req, resp)) return;
-
-		final MediaItem item = hasMedia.getItem();
-		resp.setContentLengthLong(item.getFileLength());
-		resp.setContentType(item.getMimeType());
-		resp.setDateHeader(HttpHeader.LAST_MODIFIED.asString(), item.getFileModifiedMillis());
-	}
-
-	@Override
-	public void doGet(final HttpServletRequest req, final HttpServletResponse resp, final String listId, final String itemId) throws IOException {
-		final MediaBlockingStub stub = this.rpcClient.getMediaBlockingStub(listId);
-		serveItemHttp(stub, itemId, req, resp);
-	}
-
-	private static boolean can304(final HasMediaReply hasMedia, final HttpServletRequest req, final HttpServletResponse resp) {
-		final long ifModTime = req.getDateHeader(HttpHeader.IF_MODIFIED_SINCE.toString());
-		if (ifModTime <= 0L || ifModTime < hasMedia.getItem().getFileModifiedMillis()) return false;
-
-		resp.reset();
-		resp.setStatus(HttpServletResponse.SC_NOT_MODIFIED);
-		return true;
+		serveItemHttp(isHead, stub, itemId, req, resp);
 	}
 
 	protected static void serveItemHttp(
+			final boolean isHead,
 			final MediaBlockingStub stub,
 			final String itemId,
 			final HttpServletRequest req,
@@ -87,6 +60,14 @@ public class RpcContentServlet implements ContentServer {
 		}
 
 		if (can304(hasMedia, req, resp)) return;
+
+		if (isHead) {
+			final MediaItem item = hasMedia.getItem();
+			resp.setContentLengthLong(item.getFileLength());
+			resp.setContentType(item.getMimeType());
+			resp.setDateHeader(HttpHeader.LAST_MODIFIED.asString(), item.getFileModifiedMillis());
+			return;
+		}
 
 		final Enumeration<String> rangesHeaders = req.getHeaders(HttpHeader.RANGE.asString());
 		final InclusiveByteRange range;
@@ -159,12 +140,23 @@ public class RpcContentServlet implements ContentServer {
 				if (!resp.isCommitted()) {
 					resp.sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR, "RPC error: " + e.getStatus());
 				}
-				context.cancel(e);
+			}
+			catch (final org.eclipse.jetty.io.EofException e) {
+				// This happens when the client goes away, its not worth reporting.
 			}
 			finally {
 				context.detach(previousContext);
 			}
 		}
+	}
+
+	private static boolean can304(final HasMediaReply hasMedia, final HttpServletRequest req, final HttpServletResponse resp) {
+		final long ifModTime = req.getDateHeader(HttpHeader.IF_MODIFIED_SINCE.toString());
+		if (ifModTime <= 0L || ifModTime < hasMedia.getItem().getFileModifiedMillis()) return false;
+
+		resp.reset();
+		resp.setStatus(HttpServletResponse.SC_NOT_MODIFIED);
+		return true;
 	}
 
 }

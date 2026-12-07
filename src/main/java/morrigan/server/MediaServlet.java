@@ -1,6 +1,5 @@
 package morrigan.server;
 
-import java.io.File;
 import java.io.IOException;
 import java.lang.reflect.Type;
 import java.net.URLDecoder;
@@ -156,27 +155,9 @@ public class MediaServlet extends HttpServlet {
 			return;
 		}
 
-		final File file = item.getFile();
-		if (file != null) {
-			if (ServletHelper.checkCanReturn304(file.lastModified(), req, resp)) return;
-			if (file.exists()) {
-				returnLocalFile(req, resp, item, file);
-			}
-			else {
-				resp.sendError(HttpServletResponse.SC_GONE);
-			}
-			return;
-		}
-
-		list.serveItemHttp(item, req, resp);
-	}
-
-	private static void returnLocalFile(final HttpServletRequest req, final HttpServletResponse resp, final MediaItem item, final File file)
-			throws IOException {
 		// TODO transcodes
 		// TODO resizes
-		// TODO check this sets all the right response headers, cos it probably does not.
-		ServletHelper.returnFile(file, item.getMimeType(), null, req.getHeader("Range"), resp);
+		list.serveItemHttp(item, req, resp);
 	}
 
 	@SuppressWarnings("resource")
