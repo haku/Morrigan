@@ -4,7 +4,8 @@
   { pkgs, lib, config, ... }:
   with lib;
   let
-    ffmpeg = pkgs.ffmpeg-headless.override {
+    # TODO remove "_8" once this is in nixos: https://code.ffmpeg.org/FFmpeg/FFmpeg/pulls/24939
+    ffmpeg = pkgs.ffmpeg_8-headless.override {
       # https://github.com/NixOS/nixpkgs/blob/nixos-24.11/pkgs/development/libraries/ffmpeg/generic.nix
       withUnfree = true;
       withFdkAac = true;
