@@ -65,12 +65,14 @@ public class RpcMediaNodeList extends RpcMediaList {
 
 	@Override
 	public String getListName() {
+		if ("0".equals(getNodeId())) return this.ri.getLocalIdentifier();
 		if (StringUtils.isBlank(this.title)) return super.getListName();
 		return this.title;
 	}
 
 	@Override
 	public String getLongListName() {
+		if ("0".equals(getNodeId())) return this.ri.getLocalIdentifier();
 		if (StringUtils.isBlank(this.title)) return this.listRef.getListId();
 		return this.listRef.getListId() + ": " + this.title;
 	}
