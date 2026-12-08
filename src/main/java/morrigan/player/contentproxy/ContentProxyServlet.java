@@ -26,14 +26,14 @@ public class ContentProxyServlet extends HttpServlet {
 	protected void doHead(final HttpServletRequest req, final HttpServletResponse resp) throws ServletException, IOException {
 		final TransientContentItem item = requestItem(req, resp);
 		if (item == null) return;
-		item.contentServer.doHeadOrGet(true, req, resp, item.listId, item.itemId);
+		item.contentServer.doHeadOrGet(req, resp, item.listId, item.itemId);
 	}
 
 	@Override
 	protected void doGet(final HttpServletRequest req, final HttpServletResponse resp) throws ServletException, IOException {
 		final TransientContentItem item = requestItem(req, resp);
 		if (item == null) return;
-		item.contentServer.doHeadOrGet(false, req, resp, item.listId, item.itemId);
+		item.contentServer.doHeadOrGet(req, resp, item.listId, item.itemId);
 	}
 
 	private TransientContentItem requestItem(final HttpServletRequest req, final HttpServletResponse resp) throws IOException {

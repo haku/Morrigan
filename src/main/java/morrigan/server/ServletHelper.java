@@ -1,25 +1,30 @@
 package morrigan.server;
 
-import java.io.BufferedInputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.util.Enumeration;
+import java.util.List;
 
 import javax.servlet.http.Cookie;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 
-import morrigan.util.IoHelper;
+import org.apache.commons.io.IOUtils;
+import org.eclipse.jetty.http.HttpHeader;
+import org.eclipse.jetty.server.InclusiveByteRange;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import morrigan.util.StringHelper;
 
 public final class ServletHelper {
-//	- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+
+	private static final Logger LOG = LoggerFactory.getLogger(ServletHelper.class);
 
 	private ServletHelper () {}
-
-//	- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
 	@SuppressWarnings("resource")
 	public static void error (final HttpServletResponse resp, final int status, final String msg) throws IOException {
@@ -41,129 +46,72 @@ public final class ServletHelper {
 		return reqPath;
 	}
 
-//	- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-
-	private static final int UPLOADBUFFERSIZE = 8192;
-	//private static final long DEFAULT_ASSET_EXPIRY_SECONDS = TimeUnit.HOURS.toSeconds(1);
-
-	/**
-	 * Returns true if 304 was returned and no further processing is needed.
-	 */
-	public static boolean checkCanReturn304 (final long lastModified, final HttpServletRequest req, final HttpServletResponse resp) {
-		final long time = req.getDateHeader("If-Modified-Since");
-		if (time < 0) return false;
-		if (time < lastModified) return false;
-
-		resp.reset();
-		resp.setStatus(HttpServletResponse.SC_NOT_MODIFIED);
-		return true;
-	}
-
-	/**
-	 * @param name if specified then the client will be hinted that this is a download.
-	 */
-	public static void prepForReturnFile (final long length, final long lastModified, final String contentType, final String downloadName, final HttpServletResponse response) {
-		response.reset();
-		if (StringHelper.notBlank(contentType)) {
-			response.setContentType(contentType);
+	public static void serveFile(final File file, final String contentType, final HttpServletRequest req, final HttpServletResponse resp) throws IOException {
+		if ("HEAD".equals(req.getMethod())) {
+			resp.setContentLengthLong(file.length());
+			resp.setContentType(contentType);
+			resp.setDateHeader(HttpHeader.LAST_MODIFIED.asString(), file.lastModified());
+			return;
 		}
-		else {
-			response.setContentType("application/octet-stream");
+		if (!"GET".equals(req.getMethod())) {
+			resp.setStatus(HttpServletResponse.SC_METHOD_NOT_ALLOWED);
+			return;
 		}
-		if (StringHelper.notBlank(downloadName)) {
-			response.addHeader("Content-Description", "File Transfer");
-			response.addHeader("Content-Disposition", "attachment; filename=\"" + downloadName + "\"");
-		}
-		response.setDateHeader("Last-Modified", lastModified);
-		//response.addHeader("Cache-Control", "max-age=" + DEFAULT_ASSET_EXPIRY_SECONDS);
-		response.addHeader("Pragma", "public");
-		if (length > 0) response.addHeader("Content-Length", String.valueOf(length));
-	}
 
-	public static void returnFile (final File file, final String contentType, final String downloadName, final String rangeHeader, final HttpServletResponse response) throws IOException {
-		final InputStream is = new BufferedInputStream(new FileInputStream(file));
-		try {
-			returnFile(is, file.length(), file.lastModified(), contentType, downloadName, rangeHeader, response);
+		final long ifModTime = req.getDateHeader(HttpHeader.IF_MODIFIED_SINCE.toString());
+		if (ifModTime > 0L && ifModTime >= file.lastModified()) {
+			resp.setStatus(HttpServletResponse.SC_NOT_MODIFIED);
+			return;
 		}
-		finally {
-			is.close();
-		}
-	}
 
-	public static void returnFile (final InputStream is, final long length, final long lastModified, final String contentType, final String downloadName, final String rangeHeader, final HttpServletResponse response) throws IOException {
-		long responseLength = length;
+		final Enumeration<String> rangesHeaders = req.getHeaders(HttpHeader.RANGE.asString());
+		final InclusiveByteRange range;
+		if (rangesHeaders != null && rangesHeaders.hasMoreElements()) {
+			final List<InclusiveByteRange> httpRanges = InclusiveByteRange.satisfiableRanges(rangesHeaders, file.length());
 
-		final Long rangeOffset = parseRangeHeader(response, rangeHeader);
-		if (rangeOffset != null) {
-			if (rangeOffset < 0) {
+			if (httpRanges == null || httpRanges.size() == 0) {
+				resp.sendError(HttpServletResponse.SC_REQUESTED_RANGE_NOT_SATISFIABLE);
 				return;
 			}
-			if (rangeOffset > 0) {
-				IoHelper.skipReliably(is, rangeOffset);
-				responseLength -= rangeOffset;
+
+			if (httpRanges.size() > 1) {
+				// TODO implement https://www.rfc-editor.org/rfc/rfc2616#section-19.2
+				resp.sendError(HttpServletResponse.SC_NOT_ACCEPTABLE, "Multiple range headers not supported.");
+				LOG.error("Multiple values in Range header not implemented: {}", httpRanges);
+				return;
 			}
+			range = httpRanges.get(0);
+		}
+		else {
+			range = null;
 		}
 
-		prepForReturnFile(responseLength, lastModified, contentType, downloadName, response);
+		resp.setContentType(contentType);
+		resp.setDateHeader(HttpHeader.LAST_MODIFIED.asString(), file.lastModified());
 
-		if (rangeOffset != null) {
-			response.addHeader("Content-Range", String.format("bytes %s-%s/%s", rangeOffset, length - 1, length));
-			response.setStatus(206);
+		if (range != null) {
+			resp.setStatus(HttpServletResponse.SC_PARTIAL_CONTENT);
+			resp.setContentLengthLong(range.getSize());
+			resp.setHeader(HttpHeader.ACCEPT_RANGES.asString(), "bytes");
+			resp.setHeader(HttpHeader.CONTENT_RANGE.asString(), range.toHeaderRangeString(file.length()));
+			copyFileToResp(file, range.getFirst(), range.getSize(), resp);
 		}
-
-		OutputStream os = null;
-		try {
-			os = response.getOutputStream();
-			final byte[] buffer = new byte[UPLOADBUFFERSIZE];
-			int bytesRead;
-			while ((bytesRead = is.read(buffer)) != -1) {
-				os.write(buffer, 0, bytesRead);
-			}
-			os.flush();
-			response.flushBuffer();
+		else {
+			resp.setContentLengthLong(file.length());
+			copyFileToResp(file, 0, file.length(), resp);
 		}
-		catch (final org.eclipse.jetty.io.EofException e) {
-			// This happens when the client goes away, its not worth reporting.
-		}
-		finally {
-			IoHelper.closeQuietly(os);
-		}
-
 	}
 
-	private static final String RANGE_UNIT_BYTES = "bytes=";
-
-	/**
-	 * Only supports:
-	 * Range: <unit>=<range-start>-
-	 *
-	 * Returns 0 if no header.
-	 * Returns -1 if malformed.
-	 */
-	private static Long parseRangeHeader (final HttpServletResponse response, final String rangeHeader) throws IOException {
-		if (StringHelper.blank(rangeHeader)) {
-			return null;
-		}
-
-		if (!rangeHeader.startsWith(RANGE_UNIT_BYTES)) {
-			error(response, 400, "Unsupported Range header, wrong units.");
-			return -1L;
-		}
-
-		final String val = rangeHeader.substring(RANGE_UNIT_BYTES.length());
-		final int firstDash = val.indexOf('-');
-		if (firstDash < val.length() - 1) {
-			error(response, 400, "Unsupported Range header, not a single range.");
-			return -1L;
-		}
-
-		final String number = val.substring(0, firstDash);
-		try {
-			return Long.valueOf(number);
-		}
-		catch (final NumberFormatException e) {
-			error(response, 400, "Unsupported Range header, not a number.");
-			return -1L;
+	private static void copyFileToResp(final File file, final long skip, final long length, final HttpServletResponse resp) throws IOException {
+		try (final InputStream is = new FileInputStream(file)) {
+			try (final OutputStream os = resp.getOutputStream()) {
+				IOUtils.copyLarge(is, os, skip, length);  // TODO review buffer size.  should it be 64k?
+				os.flush();
+				resp.flushBuffer();
+			}
+			catch (final org.eclipse.jetty.io.EofException e) {
+				// This happens when the client goes away, its not worth reporting.
+			}
 		}
 	}
 

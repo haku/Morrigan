@@ -269,7 +269,7 @@ public abstract class RpcMediaList extends EphemeralMediaList {
 
 	@Override
 	public void serveItemHttp(final MediaItem item, final HttpServletRequest req, final HttpServletResponse resp) throws IOException {
-		RpcContentServlet.serveItemHttp(false, blockingStub(), item.getId(), req, resp);
+		RpcContentServlet.serveItemHttp(blockingStub(), item.getId(), req, resp);
 	}
 
 	@Override

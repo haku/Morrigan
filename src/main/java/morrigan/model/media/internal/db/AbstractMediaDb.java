@@ -472,7 +472,7 @@ public abstract class AbstractMediaDb extends AbstractMediaList implements Media
 
 	@Override
 	public void serveItemHttp(final MediaItem item, final HttpServletRequest req, final HttpServletResponse resp) throws IOException {
-		LocalMediaContentServer.serveItemHttp(false, req, resp, this, item);
+		LocalMediaContentServer.serveItemHttp(req, resp, this, item);
 	}
 
 //	- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -

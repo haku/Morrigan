@@ -50,7 +50,8 @@ public class LocalMediaContentServerTest {
 
 	@Test
 	public void itSupportsHead() throws Exception {
-		this.undertest.doHeadOrGet(true, this.req, this.resp, null, this.item.getFilepath());
+		this.req.setMethod("HEAD");
+		this.undertest.doHeadOrGet(this.req, this.resp, null, this.item.getFilepath());
 		assertEquals(200, this.resp.getStatus());
 		assertEquals("", this.resp.getOutputAsString());
 		assertEquals(10, this.resp.getContentLength());
@@ -61,12 +62,12 @@ public class LocalMediaContentServerTest {
 	@Test
 	public void itSeres304IfNotModified() throws Exception {
 		this.req.addHeader("If-Modified-Since", "Fri, 13 Feb 2009 23:31:30 GMT");
-		this.undertest.doHeadOrGet(false, this.req, this.resp, null, this.item.getFilepath());
+		this.undertest.doHeadOrGet(this.req, this.resp, null, this.item.getFilepath());
 		assertEquals(304, this.resp.getStatus());
 
 		this.resp.reset();
 		this.req.addHeader("If-Modified-Since", "Fri, 13 Feb 2009 23:31:31 GMT");
-		this.undertest.doHeadOrGet(false, this.req, this.resp, null, this.item.getFilepath());
+		this.undertest.doHeadOrGet(this.req, this.resp, null, this.item.getFilepath());
 		assertEquals(304, this.resp.getStatus());
 	}
 
@@ -74,7 +75,7 @@ public class LocalMediaContentServerTest {
 	public void itServesRequest() throws Exception {
 		this.req.addHeader("If-Modified-Since", "Fri, 13 Feb 2009 23:31:29 GMT");
 
-		this.undertest.doHeadOrGet(false, this.req, this.resp, null, this.item.getFilepath());
+		this.undertest.doHeadOrGet(this.req, this.resp, null, this.item.getFilepath());
 		assertEquals(200, this.resp.getStatus());
 		assertEquals("1234567890", this.resp.getOutputAsString());
 		assertEquals(10, this.resp.getContentLength());
@@ -88,7 +89,7 @@ public class LocalMediaContentServerTest {
 	public void itServesRangeRequest() throws Exception {
 		this.req.addHeader("Range", "bytes=3-7");
 
-		this.undertest.doHeadOrGet(false, this.req, this.resp, null, this.item.getFilepath());
+		this.undertest.doHeadOrGet(this.req, this.resp, null, this.item.getFilepath());
 		assertEquals(206, this.resp.getStatus());
 		assertEquals("45678", this.resp.getOutputAsString());
 		assertEquals(5, this.resp.getContentLength());

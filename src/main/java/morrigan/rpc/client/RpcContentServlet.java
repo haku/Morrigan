@@ -40,13 +40,12 @@ public class RpcContentServlet implements ContentServer {
 	}
 
 	@Override
-	public void doHeadOrGet(boolean isHead, HttpServletRequest req, HttpServletResponse resp, String listId, String itemId) throws IOException {
+	public void doHeadOrGet(HttpServletRequest req, HttpServletResponse resp, String listId, String itemId) throws IOException {
 		final MediaBlockingStub stub = this.rpcClient.getMediaBlockingStub(listId);
-		serveItemHttp(isHead, stub, itemId, req, resp);
+		serveItemHttp(stub, itemId, req, resp);
 	}
 
 	protected static void serveItemHttp(
-			final boolean isHead,
 			final MediaBlockingStub stub,
 			final String itemId,
 			final HttpServletRequest req,
@@ -59,15 +58,19 @@ public class RpcContentServlet implements ContentServer {
 			return;
 		}
 
-		if (can304(hasMedia, req, resp)) return;
-
-		if (isHead) {
+		if ("HEAD".equals(req.getMethod())) {
 			final MediaItem item = hasMedia.getItem();
 			resp.setContentLengthLong(item.getFileLength());
 			resp.setContentType(item.getMimeType());
 			resp.setDateHeader(HttpHeader.LAST_MODIFIED.asString(), item.getFileModifiedMillis());
 			return;
 		}
+		if (!"GET".equals(req.getMethod())) {
+			resp.setStatus(HttpServletResponse.SC_METHOD_NOT_ALLOWED);
+			return;
+		}
+
+		if (can304(hasMedia, req, resp)) return;
 
 		final Enumeration<String> rangesHeaders = req.getHeaders(HttpHeader.RANGE.asString());
 		final InclusiveByteRange range;

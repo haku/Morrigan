@@ -7,6 +7,6 @@ import javax.servlet.http.HttpServletResponse;
 
 public interface ContentServer {
 
-	void doHeadOrGet(boolean isHead, HttpServletRequest req, HttpServletResponse resp, String listId, String itemId) throws IOException;
+	void doHeadOrGet(HttpServletRequest req, HttpServletResponse resp, String listId, String itemId) throws IOException;
 
 }

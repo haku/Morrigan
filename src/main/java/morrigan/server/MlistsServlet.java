@@ -245,7 +245,7 @@ public class MlistsServlet extends HttpServlet {
 			}
 		}
 		else if (PATH_SAVED_VIEWS.equals(reqPath)) {
-			printSavedViews(resp);
+			printSavedViews(req, resp);
 		}
 		else {
 			final String path = reqPath.startsWith(ROOTPATH) ? reqPath.substring(ROOTPATH.length()) : reqPath;
@@ -510,14 +510,14 @@ public class MlistsServlet extends HttpServlet {
 	}
 
 	@SuppressWarnings("resource")
-	private void printSavedViews (final HttpServletResponse resp) throws IOException {
+	private void printSavedViews (final HttpServletRequest req, final HttpServletResponse resp) throws IOException {
 		final File file = this.config.getSavedViewsFile();
 		if (!file.exists()) {
 			resp.setContentType(CONTENT_TYPE_JSON);
 			resp.getWriter().write("[]");
 			return;
 		}
-		ServletHelper.returnFile(file, CONTENT_TYPE_JSON, null, null, resp);
+		ServletHelper.serveFile(file, CONTENT_TYPE_JSON, req, resp);
 	}
 
 	@SuppressWarnings("resource")
@@ -533,14 +533,12 @@ public class MlistsServlet extends HttpServlet {
 					final MediaItem item = mmdb.getByFile(filepath);
 					final File file = item.getFile();
 					if (file != null && file.exists()) {
-						if (ServletHelper.checkCanReturn304(file.lastModified(), req, resp)) return;
-
 						final String transcode = StringHelper.trimToNull(req.getParameter(PARAM_TRANSCODE));
 						if (transcode != null) {
 							final TranscodeProfile tProfile = Transcode.parse(transcode).profileForItem(this.transcodeContext, mmdb, item);
 							final File transcodedFile = tProfile.getCacheFileIfFresh();
 							if (transcodedFile != null) {
-								ServletHelper.returnFile(transcodedFile, tProfile.getOutputMimeType().getMimeType(), null, req.getHeader("Range"), resp);
+								ServletHelper.serveFile(transcodedFile, tProfile.getOutputMimeType().getMimeType(), req, resp);
 							}
 							else {
 								ServletHelper.error(resp, HttpServletResponse.SC_BAD_REQUEST, "HTTP error 400 '" + filepath + "' has not been transcoded desu~");
@@ -551,11 +549,11 @@ public class MlistsServlet extends HttpServlet {
 						final Integer resize = ServletHelper.readParamInteger(req, PARAM_RESIZE);
 						if (resize != null) {
 							final File resizedFile = ImageResizer.resizeFile(file, resize, this.config);
-							ServletHelper.returnFile(resizedFile, ImageResizer.FORMAT_TYPE.getMimeType(), null, req.getHeader("Range"), resp);
+							ServletHelper.serveFile(resizedFile, ImageResizer.FORMAT_TYPE.getMimeType(), req, resp);
 							return;
 						}
 
-						ServletHelper.returnFile(file, item.getMimeType(), null, req.getHeader("Range"), resp);
+						ServletHelper.serveFile(file, item.getMimeType(), req, resp);
 					}
 					else {
 						final Integer resize = ServletHelper.readParamInteger(req, PARAM_RESIZE);
@@ -571,9 +569,7 @@ public class MlistsServlet extends HttpServlet {
 
 							final File cached = ImageResizer.getCached(item.getId(), item.getDateLastModified().getTime(), resize, this.config);
 							if (cached != null) {
-								// TODO support if-not-modified
-								// replace with serveFile(file, type, req, resp) that does i-n-m, range, etc
-								ServletHelper.returnFile(cached, ImageResizer.FORMAT_TYPE.getMimeType(), null, req.getHeader("Range"), resp);
+								ServletHelper.serveFile(cached, ImageResizer.FORMAT_TYPE.getMimeType(), req, resp);
 								return;
 							}
 
@@ -582,7 +578,7 @@ public class MlistsServlet extends HttpServlet {
 									.get();
 							mmdb.copyItemToOutputStream(item, buffer);
 							final File resizedFile = ImageResizer.resizeFile(buffer.toInputStream(), item.getId(), item.getDateLastModified().getTime(), resize, this.config);
-							ServletHelper.returnFile(resizedFile, ImageResizer.FORMAT_TYPE.getMimeType(), null, req.getHeader("Range"), resp);
+							ServletHelper.serveFile(resizedFile, ImageResizer.FORMAT_TYPE.getMimeType(), req, resp);
 							return;
 						}
 

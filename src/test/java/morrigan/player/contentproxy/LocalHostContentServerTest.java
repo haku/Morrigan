@@ -42,9 +42,9 @@ public class LocalHostContentServerTest {
 
 		final ContentServer contentServer = mock(ContentServer.class);
 		doAnswer((inv) -> {
-			inv.getArgument(2, HttpServletResponse.class).getWriter().println("012345");
+			inv.getArgument(1, HttpServletResponse.class).getWriter().println("012345");
 			return null;
-		}).when(contentServer).doHeadOrGet(eq(false), isA(HttpServletRequest.class), isA(HttpServletResponse.class), eq("list-id"), eq("item-id"));
+		}).when(contentServer).doHeadOrGet(isA(HttpServletRequest.class), isA(HttpServletResponse.class), eq("list-id"), eq("item-id"));
 
 		final String uri = this.undertest.makeUri(contentServer, "list-id", "item-id");
 		final HttpURLConnection conn = (HttpURLConnection) new URL(uri).openConnection();

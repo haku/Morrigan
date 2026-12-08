@@ -14,6 +14,7 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 
+import faecommon.servlet.MockHttpServletRequest;
 import faecommon.servlet.MockHttpServletResponse;
 import morrigan.util.IoHelper;
 
@@ -40,7 +41,8 @@ public class ServletHelperTest {
 
 	@Rule public TemporaryFolder tmp = new TemporaryFolder();
 
-	private MockHttpServletResponse resp;
+	private MockHttpServletRequest req = new MockHttpServletRequest();
+	private MockHttpServletResponse resp = new MockHttpServletResponse();
 	private File inputFile;
 
 	@Before
@@ -68,9 +70,9 @@ public class ServletHelperTest {
 
 	@Test
 	public void itHandlesNoRangeHeader () throws Exception {
-		ServletHelper.returnFile(this.inputFile, null, null, "", this.resp);
+		ServletHelper.serveFile(this.inputFile, "type", this.req, this.resp);
 		assertEquals(FILE_CONTENT, this.resp.getOutputAsString());
-		assertEquals(String.valueOf(FILE_CONTENT.length()), this.resp.getHeader("Content-Length"));
+		assertEquals(FILE_CONTENT.length(), this.resp.getContentLength());
 		assertNull(this.resp.getHeader("Content-Range"));
 		assertEquals(200, this.resp.getStatus());
 	}
@@ -79,22 +81,20 @@ public class ServletHelperTest {
 	public void itHandlesInvalidRangeHeader () throws Exception {
 		final String[][] inputs = new String[][] {
 				new String[] { "foo=123-456", "HTTP Error 400: Unsupported Range header, wrong units.\n" },
-				new String[] { "bytes=0-1", "HTTP Error 400: Unsupported Range header, not a single range.\n" },
-				new String[] { "bytes=123-456", "HTTP Error 400: Unsupported Range header, not a single range.\n" },
-				new String[] { "bytes=-456", "HTTP Error 400: Unsupported Range header, not a single range.\n" },
 				new String[] { "bytes=abc-", "HTTP Error 400: Unsupported Range header, not a number.\n" },
 		};
 		for (final String[] input : inputs) {
-			ServletHelper.returnFile(this.inputFile, null, null, input[0], this.resp);
-			assertEquals(input[1], this.resp.getOutputAsString());
-			assertEquals(400, this.resp.getStatus());
+			this.req.addHeader("Range", input[0]);
+			ServletHelper.serveFile(this.inputFile, "type", this.req, this.resp);
+			assertEquals("Range: " + input[0], 416, this.resp.getStatus());
 		}
 	}
 
 	@Test
 	public void itHandlesZeroRangeHeader () throws Exception {
-		ServletHelper.returnFile(this.inputFile, null, null, "bytes=0-", this.resp);
-		assertEquals(String.valueOf(FILE_CONTENT.length()), this.resp.getHeader("Content-Length"));
+		this.req.addHeader("Range", "bytes=0-");
+		ServletHelper.serveFile(this.inputFile, "type", this.req, this.resp);
+		assertEquals(FILE_CONTENT.length(), this.resp.getContentLength());
 		assertEquals(String.format("bytes 0-%s/%s",
 				String.valueOf(FILE_CONTENT.length() - 1),
 				String.valueOf(FILE_CONTENT.length())),
@@ -104,8 +104,9 @@ public class ServletHelperTest {
 
 	@Test
 	public void itHandlesOffsetRangeHeader () throws Exception {
-		ServletHelper.returnFile(this.inputFile, null, null, "bytes=13-", this.resp);
-		assertEquals(String.valueOf(FILE_CONTENT.length() - 13), this.resp.getHeader("Content-Length"));
+		this.req.addHeader("Range", "bytes=13-");
+		ServletHelper.serveFile(this.inputFile, "type", this.req, this.resp);
+		assertEquals(FILE_CONTENT.length() - 13, this.resp.getContentLength());
 		assertEquals(String.format("bytes 13-%s/%s",
 				String.valueOf(FILE_CONTENT.length() - 1),
 				String.valueOf(FILE_CONTENT.length())),

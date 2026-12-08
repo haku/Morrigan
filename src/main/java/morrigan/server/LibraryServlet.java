@@ -155,7 +155,7 @@ public class LibraryServlet extends HttpServlet {
 			contentType = props.getString(CONTENT_TYPE, null);
 		}
 
-		ServletHelper.returnFile(cacheFile, contentType, null, req.getHeader("Range"), resp);
+		ServletHelper.serveFile(cacheFile, contentType, req, resp);
 	}
 
 	private File cacheFile (final String name) {
