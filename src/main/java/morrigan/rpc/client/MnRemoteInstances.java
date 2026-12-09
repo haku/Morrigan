@@ -30,14 +30,16 @@ public class MnRemoteInstances {
 
 			if (arg.getCollectionName() != null && arg.getCollectionName().length() < 1) throw new ArgsException("Invalid remote collection: " + arg.getCollectionName());
 
-			RpcTarget target;
+			final RpcTarget target;
 			try {
 				target = RpcTarget.fromHttpUrl(arg.getUrl());
 			}
 			catch (final RpcConfigException e) {
 				throw new ArgsException(e.getMessage());
 			}
-			if (ret.put(arg.getLocalName(), new RemoteInstance(arg.getLocalName(), target, arg.getCollectionName())) != null) throw new ArgsException("Duplicate remote name: " + arg.getLocalName());
+
+			if (ret.put(arg.getLocalName(), new RemoteInstance(arg.getLocalName(), target, arg.getCollectionName())) != null)
+				throw new ArgsException("Duplicate remote name: " + arg.getLocalName());
 		}
 		return new ArrayList<>(ret.values());
 	}
