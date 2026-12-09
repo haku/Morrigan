@@ -16,10 +16,16 @@ public class RpcTarget {
 
 	private final String target;
 	private final boolean plainText;
+	private final String displayNameSuffix;
 
 	public RpcTarget(final String target, final boolean plainText) {
+		this(target, plainText, null);
+	}
+
+	public RpcTarget(final String target, final boolean plainText, final String displayNameSuffix) {
 		this.target = target;
 		this.plainText = plainText;
+		this.displayNameSuffix = displayNameSuffix;
 	}
 
 	public ManagedChannel buildChannel() {
@@ -33,8 +39,16 @@ public class RpcTarget {
 		final ManagedChannel chan = Grpc.newChannelBuilder(this.target, channelCredentials)
 				.intercept(RpcMetrics.clientInterceptor(this.target))
 				.build();
-		RpcMetrics.monitorChannel(chan, this.target);
+
+		String monName = this.target;
+		if (this.displayNameSuffix != null) monName += String.format(" (%s)", this.displayNameSuffix);
+		RpcMetrics.monitorChannel(chan, monName);
+
 		return chan;
+	}
+
+	public RpcTarget withDisplayNameSuffix(final String name) {
+		return new RpcTarget(this.target, this.plainText, name);
 	}
 
 	@Override
@@ -87,7 +101,7 @@ public class RpcTarget {
 
 		// 3 /// because https://grpc.io/docs/guides/custom-name-resolution/
 		final String target = String.format("dns:///%s:%s/", uri.getHost(), port);
-		return new RpcTarget(target, plainText);
+		return new RpcTarget(target, plainText, null);
 	}
 
 	public static class RpcConfigException extends Exception {
