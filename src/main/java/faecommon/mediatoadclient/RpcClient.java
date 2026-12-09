@@ -6,6 +6,7 @@ import java.util.Map.Entry;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 
+import faecommon.rpc.RpcTarget;
 import io.grpc.CallCredentials;
 import io.grpc.ManagedChannel;
 import mediatoad.rpc.MediaGrpc;
@@ -14,7 +15,7 @@ import mediatoad.rpc.MediaGrpc.MediaBlockingStub;
 public class RpcClient {
 
 	private final List<RemoteInstance> remoteInstances;
-	private final Map<RemoteInstance, ManagedChannel> managedChannels = new ConcurrentHashMap<>();
+	private final Map<RpcTarget, ManagedChannel> managedChannels = new ConcurrentHashMap<>();
 	private final Map<String, MediaBlockingStub> mediaBlockingStubs = new ConcurrentHashMap<>();
 	private final CallCredentials callCredentials;
 
@@ -30,11 +31,11 @@ public class RpcClient {
 	}
 
 	public void shutdown() {
-		for (final Entry<RemoteInstance, ManagedChannel> e : this.managedChannels.entrySet()) {
+		for (final Entry<RpcTarget, ManagedChannel> e : this.managedChannels.entrySet()) {
 			e.getValue().shutdown();
 		}
 
-		for (final Entry<RemoteInstance, ManagedChannel> e : this.managedChannels.entrySet()) {
+		for (final Entry<RpcTarget, ManagedChannel> e : this.managedChannels.entrySet()) {
 			try {
 				e.getValue().awaitTermination(30, TimeUnit.SECONDS);
 			}
@@ -61,9 +62,14 @@ public class RpcClient {
 	}
 
 	private void startChannel(final RemoteInstance ri) {
-		final ManagedChannel channel = ri.getTarget().buildChannel();
-		this.managedChannels.put(ri, channel);
-		this.mediaBlockingStubs.put(ri.getLocalIdentifier(), MediaGrpc.newBlockingStub(channel));
+		ManagedChannel channel = this.managedChannels.get(ri.getTarget());
+		if (channel == null) {
+			channel = ri.getTarget().buildChannel();
+			this.managedChannels.put(ri.getTarget(), channel);
+		}
+
+		final MediaBlockingStub dupe = this.mediaBlockingStubs.put(ri.getLocalIdentifier(), MediaGrpc.newBlockingStub(channel));
+		if (dupe != null) throw new IllegalStateException("Duplicate remote name: " + ri.getLocalIdentifier());
 	}
 
 }
