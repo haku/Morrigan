@@ -1,5 +1,6 @@
 package morrigan.model.media;
 
+import java.util.Comparator;
 import java.util.Objects;
 
 public class ListRefWithTitle implements Comparable<ListRefWithTitle> {
@@ -37,6 +38,17 @@ public class ListRefWithTitle implements Comparable<ListRefWithTitle> {
 		if (!(obj instanceof ListRefWithTitle)) return false;
 		final ListRefWithTitle that = (ListRefWithTitle) obj;
 		return Objects.equals(this.listRef, that.listRef);
+	}
+
+	public enum Order implements Comparator<ListRefWithTitle> {
+		TITLE_ASC {
+			@Override
+			public int compare(final ListRefWithTitle a, final ListRefWithTitle b) {
+				final String ap = a.getTitle();
+				final String bp = b.getTitle();
+				return (ap != null ? (bp != null ? ap.compareToIgnoreCase(bp) : 1) : -1);
+			}
+		};
 	}
 
 }

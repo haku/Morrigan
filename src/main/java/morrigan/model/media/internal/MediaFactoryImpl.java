@@ -3,6 +3,7 @@ package morrigan.model.media.internal;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -10,6 +11,8 @@ import java.util.concurrent.ConcurrentSkipListMap;
 import java.util.stream.Collectors;
 
 import org.apache.commons.lang3.StringUtils;
+
+import com.google.common.annotations.VisibleForTesting;
 
 import morrigan.config.Config;
 import morrigan.engines.playback.PlaybackEngineFactory;
@@ -45,7 +48,7 @@ public class MediaFactoryImpl implements MediaFactory {
 
 	@Override
 	public Collection<ListRefWithTitle> allLists() {
-		final Collection<ListRefWithTitle> ret = new ArrayList<>();
+		final List<ListRefWithTitle> ret = new ArrayList<>();
 
 		ret.addAll(LocalMediaDbHelper.getAllLocalDbs(this.config));
 		for (final MediaDb db : this.addedLocals.values()) {
@@ -56,6 +59,7 @@ public class MediaFactoryImpl implements MediaFactory {
 			ret.add(new ListRefWithTitle(list.getListRef(), list.getLongListName()));
 		}
 
+		Collections.sort(ret, ListRefWithTitle.Order.TITLE_ASC);
 		return ret;
 	}
 
@@ -93,6 +97,7 @@ public class MediaFactoryImpl implements MediaFactory {
 	/**
 	 * For testing use only.  Can use to add in mock implementations.
 	 */
+	@VisibleForTesting
 	public void addLocalMixedMediaDb (final MediaDb db) {
 		if (db.getListRef().getType() != ListType.LOCAL) throw new IllegalArgumentException();
 		this.addedLocals.put(db.getListRef(), db);
