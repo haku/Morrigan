@@ -86,7 +86,7 @@ public class PlayerControlBridgeAVTransportService extends AbstractAVTransportSe
 	private void updateCurrentItemDetails(final PlayItem newItem) {
 		final PlayItem item = newItem != null ? newItem : this.player.getCurrentItem();
 
-		if (item == null) {
+		if (item == null || !item.isReady()) {
 			setCurrentMediaInfo(new MediaInfo());
 			return;
 		}
