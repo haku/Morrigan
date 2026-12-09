@@ -50,6 +50,7 @@
           Group = "morrigan";
           SupplementaryGroups = [ "audio" ] ++ cfg.groups;
           StateDirectory = "morrigan";
+          StateDirectoryMode = "0750";
 
           Restart = "always";
           RestartSec = "60";
