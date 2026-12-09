@@ -13,7 +13,7 @@ public class PlayerState {
 	private final PlaybackOrder playbackOrder;
 	private final Transcode transcode;
 	private final PlayItem currentItem;
-	private final long position;
+	private final long positionSeconds;
 	private final boolean isPlaying;
 	private final List<PlayItem> queueItems;
 
@@ -21,13 +21,13 @@ public class PlayerState {
 			final PlaybackOrder playbackOrder,
 			final Transcode transcode,
 			final PlayItem currentItem,
-			final long position,
+			final long positionSeconds,
 			final boolean isPlaying,
 			final PlayerQueue queue) {
 		this.playbackOrder = playbackOrder;
 		this.transcode = transcode;
 		this.currentItem = currentItem;
-		this.position = position;
+		this.positionSeconds = positionSeconds;
 		this.isPlaying = isPlaying;
 		this.queueItems = new ArrayList<>(queue.getQueueList());
 	}
@@ -44,8 +44,8 @@ public class PlayerState {
 		return this.currentItem;
 	}
 
-	public long getPosition () {
-		return this.position;
+	public long getPositionSeconds () {
+		return this.positionSeconds;
 	}
 
 	public boolean isPlaying () {
@@ -61,7 +61,7 @@ public class PlayerState {
 	@Override
 	public String toString () {
 		return String.format("PlayerState{po=%s ci=%s p=%ss i=%s q=%s}",
-				this.playbackOrder, this.currentItem, this.position, this.isPlaying, this.queueItems.size());
+				this.playbackOrder, this.currentItem, this.positionSeconds, this.isPlaying, this.queueItems.size());
 	}
 
 }

@@ -354,12 +354,12 @@ class PlaybackEngine implements IPlaybackEngine {
 		if (this.m_listener != null) this.m_listener.statusChanged(state, isEndOfTrack);
 	}
 
-	void callPositionListener(long position) {
-		if (this.m_listener != null) this.m_listener.positionChanged(position);
+	void callPositionListener(long positionSeconds) {
+		if (this.m_listener != null) this.m_listener.positionChanged(positionSeconds);
 	}
 
-	void callDurationListener(int duration) {
-		if (this.m_listener != null) this.m_listener.durationChanged(duration);
+	void callDurationListener(int durationSeconds) {
+		if (this.m_listener != null) this.m_listener.durationChanged(durationSeconds);
 	}
 
 //	- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -

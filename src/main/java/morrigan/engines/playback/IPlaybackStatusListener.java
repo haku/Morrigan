@@ -6,9 +6,9 @@ public interface IPlaybackStatusListener {
 
 	void statusChanged (PlayState state, boolean isEndOfTrack);
 
-	void positionChanged (long position);
+	void positionChanged (long positionSeconds);
 
-	void durationChanged (int duration);
+	void durationChanged (int durationSeconds);
 
 	void onError (Exception e);
 

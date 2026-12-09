@@ -32,9 +32,9 @@ public final class PrintingThingsHelper {
 	public static String playerStateMsg (final Player p) {
 		final StringBuilder msg = new StringBuilder();
 		msg.append(playerStateTitle(p));
-		final long currentPosition = p.getCurrentPosition();
+		final long currentPosition = p.getCurrentPositionSeconds();
 		if (currentPosition >= 0) {
-			final int currentTrackDuration = p.getCurrentTrackDuration();
+			final int currentTrackDuration = p.getCurrentTrackDurationSeconds();
 			msg.append(" ").append(TimeHelper.formatTimeSeconds(currentPosition));
 			if (currentTrackDuration > 0) {
 				msg.append(" of ").append(TimeHelper.formatTimeSeconds(currentTrackDuration));

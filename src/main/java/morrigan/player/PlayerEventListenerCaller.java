@@ -54,10 +54,10 @@ public class PlayerEventListenerCaller implements PlayerEventListener {
 	}
 
 	@Override
-	public void positionChanged(final long newPosition, final int duration) {
+	public void positionChanged(final long newPositionSeconds, final int durationSeconds) {
 		for (final PlayerEventListener l : this.watchers) {
 			try {
-				l.positionChanged(newPosition, duration);
+				l.positionChanged(newPositionSeconds, durationSeconds);
 			}
 			catch (final Exception e) {
 				logException(e);

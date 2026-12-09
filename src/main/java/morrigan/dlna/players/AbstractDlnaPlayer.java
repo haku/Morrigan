@@ -112,13 +112,13 @@ public abstract class AbstractDlnaPlayer extends AbstractPlayer {
 	}
 
 	@Override
-	public long getCurrentPosition () {
-		return this.playerEventCache.getPosition();
+	public long getCurrentPositionSeconds () {
+		return this.playerEventCache.getPositionSeconds();
 	}
 
 	@Override
-	public int getCurrentTrackDurationFromRenderer () {
-		return this.playerEventCache.getDuration();
+	public int getCurrentTrackDurationFromRendererSeconds() {
+		return this.playerEventCache.getDurationSeconds();
 	}
 
 	@Override
@@ -132,8 +132,8 @@ public abstract class AbstractDlnaPlayer extends AbstractPlayer {
 			final PlayItem cItem = rps != null ? rps.getCurrentItem() : null;
 			if (cItem != null && cItem.isReady() && cItem.hasItem()) {
 				if (Objects.equals(item.getItem(), cItem.getItem())) {
-					actualPlayFromMillis = TimeUnit.SECONDS.toMillis(rps.getPosition());
-					LOG.info("{}: Scheduled restore position: {}s", getId(), rps.getPosition());
+					actualPlayFromMillis = TimeUnit.SECONDS.toMillis(rps.getPositionSeconds());
+					LOG.info("{}: Scheduled restore position: {}s", getId(), rps.getPositionSeconds());
 				}
 				else {
 					LOG.info("{}: Not restoring position for {} as track is {}.",
@@ -154,7 +154,7 @@ public abstract class AbstractDlnaPlayer extends AbstractPlayer {
 	protected abstract boolean shouldBePlaying ();
 
 	public PlayerState backupState () {
-		return new PlayerState(getPlaybackOrder(), getTranscode(), getCurrentItem(), getCurrentPosition(), shouldBePlaying(), getQueue());
+		return new PlayerState(getPlaybackOrder(), getTranscode(), getCurrentItem(), getCurrentPositionSeconds(), shouldBePlaying(), getQueue());
 	}
 
 	void restoreBackedUpState (final PlayerState state) {

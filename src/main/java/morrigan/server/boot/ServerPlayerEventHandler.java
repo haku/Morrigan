@@ -78,7 +78,7 @@ class ServerPlayerEventHandler implements PlayerEventListener {
 	}
 
 	@Override
-	public void positionChanged (final long newPosition, final int duration) {
+	public void positionChanged (final long newPositionSeconds, final int durationSeconds) {
 		// unused.
 	}
 

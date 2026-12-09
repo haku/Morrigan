@@ -138,7 +138,7 @@ public class DlnaPlayer extends AbstractDlnaPlayer {
 	public void seekTo (final double d) {
 		checkAlive();
 		try {
-			this.avTransport.seek((long) (getCurrentTrackDuration() * d));
+			this.avTransport.seek((long) (getCurrentTrackDurationSeconds() * d));
 			getListeners().afterSeek();
 		}
 		catch (final DlnaException e) {

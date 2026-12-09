@@ -50,7 +50,7 @@ public class PlayerStateStorage {
 	public void writeState(final Player player) {
 		final PlayState playState = player.getPlayState();
 		final long positionMillis = playState == PlayState.PLAYING || playState == PlayState.PAUSED || playState == PlayState.LOADING
-				? TimeUnit.SECONDS.toMillis(player.getCurrentPosition())
+				? TimeUnit.SECONDS.toMillis(player.getCurrentPositionSeconds())
 				: 0L;
 		final boolean isPlaying = playState == PlayState.PLAYING || playState == PlayState.LOADING;
 

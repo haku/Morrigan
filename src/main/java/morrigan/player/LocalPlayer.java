@@ -87,8 +87,8 @@ public class LocalPlayer extends AbstractPlayer implements Player {
 //	- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 //	Playback management.
 
-	long _currentPosition = -1; // In seconds.
-	int _currentTrackDuration = -1; // In seconds.
+	long _currentPositionSeconds = -1; // In seconds.
+	int _currentTrackDurationSeconds = -1; // In seconds.
 
 	@Override
 	protected void loadAndPlay (final PlayItem item, final long playFromPositionMillis, final boolean startPaused) throws MorriganException {
@@ -121,7 +121,7 @@ public class LocalPlayer extends AbstractPlayer implements Player {
 			if (playFromPositionMillis > 0L) engine.setPositionMillis(playFromPositionMillis);
 			if (!startPaused) engine.startPlaying();
 
-			this._currentTrackDuration = engine.getDuration();
+			this._currentTrackDurationSeconds = engine.getDuration();
 			LOG.debug("{}: Started to play: {}", getId(), item.getItem().getTitle());
 
 			this.playbackStartTimeMillis.set(System.currentTimeMillis());
@@ -164,13 +164,13 @@ public class LocalPlayer extends AbstractPlayer implements Player {
 	}
 
 	@Override
-	public long getCurrentPosition () {
-		return this._currentPosition;
+	public long getCurrentPositionSeconds () {
+		return this._currentPositionSeconds;
 	}
 
 	@Override
-	public int getCurrentTrackDurationFromRenderer () {
-		return this._currentTrackDuration;
+	public int getCurrentTrackDurationFromRendererSeconds () {
+		return this._currentTrackDurationSeconds;
 	}
 
 	@Override
@@ -274,22 +274,22 @@ public class LocalPlayer extends AbstractPlayer implements Player {
 	private final IPlaybackStatusListener playbackStatusListener = new IPlaybackStatusListener () {
 
 		@Override
-		public void positionChanged(final long position) {
-			LocalPlayer.this._currentPosition = position;
-			getListeners().positionChanged(position, getCurrentTrackDuration());
+		public void positionChanged(final long positionSeconds) {
+			LocalPlayer.this._currentPositionSeconds = positionSeconds;
+			getListeners().positionChanged(positionSeconds, getCurrentTrackDurationSeconds());
 		}
 
 		@Override
-		public void durationChanged(final int duration) {
-			LocalPlayer.this._currentTrackDuration = duration;
+		public void durationChanged(final int durationSeconds) {
+			LocalPlayer.this._currentTrackDurationSeconds = durationSeconds;
 
-			if (duration > 0) {
+			if (durationSeconds > 0) {
 				final PlayItem c = getCurrentItem();
 				if (c != null && c.hasListAndItem()) {
-					if (c.getItem().getDuration() != duration) {
+					if (c.getItem().getDuration() != durationSeconds) {
 						try {
-							LOG.debug("{}: setting item duration={}.", getId(), duration);
-							c.getList().setTrackDuration(c.getItem(), duration);
+							LOG.debug("{}: setting item duration={}.", getId(), durationSeconds);
+							c.getList().setTrackDuration(c.getItem(), durationSeconds);
 						}
 						catch (final MorriganException e) {
 							LOG.error("{}: Failed to update track duration.", getId(), e);
@@ -298,7 +298,7 @@ public class LocalPlayer extends AbstractPlayer implements Player {
 				}
 			}
 
-			getListeners().positionChanged(getCurrentPosition(), duration);
+			getListeners().positionChanged(getCurrentPositionSeconds(), durationSeconds);
 		}
 
 		@Override

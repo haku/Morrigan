@@ -238,7 +238,7 @@ public class PlayersServlet extends HttpServlet {
 			final String positionRaw = req.getParameter("position");
 			if (positionRaw != null && positionRaw.length() > 0) {
 				final double position = Double.parseDouble(positionRaw); // TODO handle ex?
-				final int duration = player.getCurrentTrackDuration();
+				final int duration = player.getCurrentTrackDurationSeconds();
 				player.seekTo(position / duration); // WTF was I thinking when I wrote this API?
 				writeResponse(req, resp, player);
 			}
@@ -479,8 +479,8 @@ public class PlayersServlet extends HttpServlet {
 		FeedHelper.addElement(dw, "tracklisttitle", trackListTitle);
 
 		if (detailLevel == 1) {
-			FeedHelper.addElement(dw, "playposition", p.getCurrentPosition());
-			FeedHelper.addElement(dw, "trackduration", p.getCurrentTrackDuration());
+			FeedHelper.addElement(dw, "playposition", p.getCurrentPositionSeconds());
+			FeedHelper.addElement(dw, "trackduration", p.getCurrentTrackDurationSeconds());
 
 			if (currentItem != null && currentItem.hasItem() && currentItem.isReady()) {
 				final MediaItem track =

@@ -458,8 +458,8 @@ public class PlayerFace extends DefaultFace {
 
 	private void drawPrgBar (final TextGraphics tg, final int leftColumn, final int row, final int screenWidth) {
 		final int barWidth = screenWidth - leftColumn - 1;
-		final long pos = this.player.getCurrentPosition();
-		final int total = this.player.getCurrentTrackDuration();
+		final long pos = this.player.getCurrentPositionSeconds();
+		final int total = this.player.getCurrentTrackDurationSeconds();
 
 		final long prg = total < 1 || pos < 0
 				? -1

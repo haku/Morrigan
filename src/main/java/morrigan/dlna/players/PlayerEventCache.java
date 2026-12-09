@@ -14,8 +14,8 @@ public class PlayerEventCache implements PlayerEventListener {
 	private static final Logger LOG = LoggerFactory.getLogger(PlayerEventCache.class);
 
 	private volatile PlayState playState;
-	private volatile long position = -1;
-	private volatile int duration = -1;
+	private volatile long positionSeconds = -1;
+	private volatile int durationSeconds = -1;
 
 	@Override
 	public void playOrderChanged(final PlaybackOrder newPlaybackOrder) {}
@@ -32,9 +32,9 @@ public class PlayerEventCache implements PlayerEventListener {
 	}
 
 	@Override
-	public void positionChanged(final long newPosition, final int newDuration) {
-		this.position = newPosition;
-		this.duration = newDuration;
+	public void positionChanged(final long newPositionSeconds, final int newDurationSeconds) {
+		this.positionSeconds = newPositionSeconds;
+		this.durationSeconds = newDurationSeconds;
 	}
 
 	@Override
@@ -50,12 +50,12 @@ public class PlayerEventCache implements PlayerEventListener {
 		return this.playState;
 	}
 
-	public long getPosition() {
-		return this.position;
+	public long getPositionSeconds() {
+		return this.positionSeconds;
 	}
 
-	public int getDuration() {
-		return this.duration;
+	public int getDurationSeconds() {
+		return this.durationSeconds;
 	}
 
 }

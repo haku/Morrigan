@@ -109,10 +109,10 @@ public class SeekDialog extends DialogWindow {
 	}
 
 	protected static void seekPlayerRelative (final Player player, final int offsetSeconds) {
-		final int duration = player.getCurrentTrackDuration();
+		final int duration = player.getCurrentTrackDurationSeconds();
 		if (duration < 1) return;
 
-		final long targetAbsolute = player.getCurrentPosition() + offsetSeconds;
+		final long targetAbsolute = player.getCurrentPositionSeconds() + offsetSeconds;
 		final double targetProportional = targetAbsolute / (double) duration;
 		player.seekTo(targetProportional);
 	}

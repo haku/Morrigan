@@ -57,13 +57,13 @@ public interface Player {
 	 * Return -1 if not playing.
 	 * In seconds.
 	 */
-	long getCurrentPosition();
+	long getCurrentPositionSeconds();
 
 	/**
 	 * Return -1 if not playing.
 	 * In seconds.
 	 */
-	int getCurrentTrackDurationFromRenderer();
+	int getCurrentTrackDurationFromRendererSeconds();
 
 	/**
 	 * This will override all other sources of duration info.
@@ -77,7 +77,7 @@ public interface Player {
 	 * Returns <0 if not available.
 	 * In seconds.
 	 */
-	int getCurrentTrackDuration();
+	int getCurrentTrackDurationSeconds();
 
 	/**
 	 * Takes a percentage of duration.
@@ -126,7 +126,7 @@ public interface Player {
 		 * Called when either position or duration change.
 		 * Both in seconds.
 		 */
-		void positionChanged(long newPosition, int duration);
+		void positionChanged(long newPositionSeconds, int durationSeconds);
 
 		/**
 		 * Called after successful seekTo() invocation.

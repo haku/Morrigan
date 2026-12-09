@@ -529,7 +529,7 @@ public class GoalSeekingDlnaPlayer extends AbstractDlnaPlayer {
 
 	@Override
 	public void seekTo (final double seekToProportion) {
-		final int durationSeconds = getCurrentTrackDuration();
+		final int durationSeconds = getCurrentTrackDurationSeconds();
 		if (durationSeconds > 0) {
 			final long seekToSeconds = (long) (durationSeconds * seekToProportion);
 			this.eventQueue.add(Long.valueOf(seekToSeconds));

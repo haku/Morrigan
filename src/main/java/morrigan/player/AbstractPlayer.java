@@ -235,7 +235,7 @@ public abstract class AbstractPlayer implements Player {
 	}
 
 	@Override
-	public final int getCurrentTrackDuration () {
+	public final int getCurrentTrackDurationSeconds () {
 		final int asMeasured = getCurrentTrackDurationAsMeasured();
 		if (asMeasured > 0) return asMeasured;
 
@@ -245,7 +245,7 @@ public abstract class AbstractPlayer implements Player {
 			if (itemDuration > 0) return itemDuration;
 		}
 
-		return getCurrentTrackDurationFromRenderer();
+		return getCurrentTrackDurationFromRendererSeconds();
 	}
 
 	@Override

@@ -76,7 +76,7 @@ public class PlayerControlBridgeAVTransportService extends AbstractAVTransportSe
 		@Override
 		public void transcodeChanged(final Transcode newTranscode) {}
 		@Override
-		public void positionChanged(final long newPosition, final int duration) {}
+		public void positionChanged(final long newPositionSeconds, final int durationSeconds) {}
 		@Override
 		public void onException(final Exception e) {
 			notifySubscribers();
@@ -166,8 +166,8 @@ public class PlayerControlBridgeAVTransportService extends AbstractAVTransportSe
 
 	@Override
 	public PositionInfo getPositionInfo(final UnsignedIntegerFourBytes instanceId) throws AVTransportException {
-		final int playerLength = this.player.getCurrentTrackDuration();
-		final long playerTime = this.player.getCurrentPosition();
+		final int playerLength = this.player.getCurrentTrackDurationSeconds();
+		final long playerTime = this.player.getCurrentPositionSeconds();
 
 		final String duration;
 		if (playerLength > 0) {
@@ -269,7 +269,7 @@ public class PlayerControlBridgeAVTransportService extends AbstractAVTransportSe
 		}
 
 		final long targetSeconds = ModelUtil.fromTimeString(target);
-		final int duration = this.player.getCurrentTrackDuration();
+		final int duration = this.player.getCurrentTrackDurationSeconds();
 		this.player.seekTo(targetSeconds / (double) duration); // FIXME WTF was I thinking when I wrote this API?
 	}
 
