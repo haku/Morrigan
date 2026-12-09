@@ -118,7 +118,10 @@ public class LocalPlayer extends AbstractPlayer implements Player {
 
 			engine.setFile(mediaLocation);
 			engine.loadTrack();
-			if (playFromPositionMillis > 0L) engine.setPositionMillis(playFromPositionMillis);
+			if (playFromPositionMillis > 0L) {
+				engine.setPositionMillis(playFromPositionMillis);
+				this._currentPositionSeconds = playFromPositionMillis / 1000L;  // ensure this is set so that if listener does not trigger it gets saved again.
+			}
 			if (!startPaused) engine.startPlaying();
 
 			this._currentTrackDurationSeconds = engine.getDuration();
