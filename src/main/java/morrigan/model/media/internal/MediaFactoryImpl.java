@@ -52,11 +52,11 @@ public class MediaFactoryImpl implements MediaFactory {
 
 		ret.addAll(LocalMediaDbHelper.getAllLocalDbs(this.config));
 		for (final MediaDb db : this.addedLocals.values()) {
-			ret.add(new ListRefWithTitle(db.getListRef(), db.getLongListName()));
+			ret.add(db.getListRefWithTitle());
 		}
 
 		for (final MediaList list : this.externalListsByListRef.values()) {
-			ret.add(new ListRefWithTitle(list.getListRef(), list.getLongListName()));
+			ret.add(list.getListRefWithTitle());
 		}
 
 		Collections.sort(ret, ListRefWithTitle.Order.TITLE_ASC);

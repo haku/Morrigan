@@ -7,10 +7,16 @@ public class ListRefWithTitle implements Comparable<ListRefWithTitle> {
 
 	private final ListRef listRef;
 	private final String title;
+	private final String sortByTitle;
 
 	public ListRefWithTitle(final ListRef listRef, final String title) {
+		this(listRef, title, null);
+	}
+
+	public ListRefWithTitle(final ListRef listRef, final String title, final String sortByTitle) {
 		this.listRef = listRef;
 		this.title = title;
+		this.sortByTitle = sortByTitle != null ? sortByTitle : title;
 	}
 
 	public ListRef getListRef() {
@@ -44,8 +50,8 @@ public class ListRefWithTitle implements Comparable<ListRefWithTitle> {
 		TITLE_ASC {
 			@Override
 			public int compare(final ListRefWithTitle a, final ListRefWithTitle b) {
-				final String ap = a.getTitle();
-				final String bp = b.getTitle();
+				final String ap = a.sortByTitle;
+				final String bp = b.sortByTitle;
 				return (ap != null ? (bp != null ? ap.compareToIgnoreCase(bp) : 1) : -1);
 			}
 		};

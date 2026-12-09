@@ -66,6 +66,12 @@ public class Args {
 		this.remotes.get(this.remotes.size() - 1).collectionName = collectionName;
 	}
 
+	@Option(name = "--remote-sort-by-name", metaVar = "0", usage = "Alt name when ordering in UI (optional).")
+	private void setRemoteSortByName(final String sortByName) throws ArgsException {
+		checkRemoteExists();
+		this.remotes.get(this.remotes.size() - 1).sortByName = sortByName;
+	}
+
 	private void checkRemoteExists() throws ArgsException {
 		if (this.remotes.size() < 1) throw new ArgsException("--remote-* arg must be after a --remote arg.");
 	}
@@ -79,6 +85,7 @@ public class Args {
 		private final String url;
 		private String localName;
 		private String collectionName;
+		private String sortByName;
 
 		public RemoteArgs(final String url) {
 			this.url = url;
@@ -97,6 +104,9 @@ public class Args {
 		}
 		public String getCollectionName() {
 			return this.collectionName;
+		}
+		public String getSortByName() {
+			return this.sortByName;
 		}
 	}
 

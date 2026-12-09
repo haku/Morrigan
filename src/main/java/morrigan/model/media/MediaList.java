@@ -28,6 +28,10 @@ public interface MediaList extends List<AbstractItem> {
 	void dispose ();
 
 	ListRef getListRef();
+	default ListRefWithTitle getListRefWithTitle() {
+		return new ListRefWithTitle(getListRef(), getLongListName());
+	}
+
 	String getListName();
 
 	/**

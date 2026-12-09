@@ -14,7 +14,7 @@ import faecommon.rpc.RpcTarget;
 import morrigan.Args;
 import morrigan.Args.RemoteArgs;
 
-public class RemoteInstanceTest {
+public class MnRpcRemotesManagerTest {
 
 	@Test
 	public void itParsesRemotes() throws Exception {
@@ -33,7 +33,7 @@ public class RemoteInstanceTest {
 
 		final Args args = mock(Args.class);
 		when(args.getRemotes()).thenReturn(input);
-		assertEquals(expected, MnRemoteInstances.fromArgs(args));
+		assertEquals(expected, MnRpcRemotesManager.fromArgs(args));
 	}
 
 }

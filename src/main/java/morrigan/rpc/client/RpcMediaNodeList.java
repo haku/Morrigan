@@ -15,12 +15,14 @@ import mediatoad.rpc.MediaToadProto.ListNodeReply;
 import morrigan.model.exceptions.MorriganException;
 import morrigan.model.media.AbstractItem;
 import morrigan.model.media.ListRef;
+import morrigan.model.media.ListRefWithTitle;
 import morrigan.model.media.MediaItem;
 import morrigan.model.media.MediaNode;
 import morrigan.player.PlaybackOrder;
 
 public class RpcMediaNodeList extends RpcMediaList {
 
+	private final String sortByTitle;
 	private volatile String title;
 	private volatile List<MediaNode> mediaNodes = Collections.emptyList();
 
@@ -31,8 +33,25 @@ public class RpcMediaNodeList extends RpcMediaList {
 			final RpcClient rpcClient,
 			final RpcItemCache itemCache,
 			final RpcContentServlet rpcContentServer) {
+		this(listRef, title, ri, rpcClient, itemCache, rpcContentServer, null);
+	}
+
+	public RpcMediaNodeList(
+			final ListRef listRef,
+			final String title,
+			final RemoteInstance ri,
+			final RpcClient rpcClient,
+			final RpcItemCache itemCache,
+			final RpcContentServlet rpcContentServer,
+			final String sortByTitle) {
 		super(listRef, ri, rpcClient, itemCache, rpcContentServer);
 		this.title = title;
+		this.sortByTitle = sortByTitle;
+	}
+
+	@Override
+	public ListRefWithTitle getListRefWithTitle() {
+		return new ListRefWithTitle(this.listRef, getLongListName(), this.sortByTitle);
 	}
 
 	@Override
