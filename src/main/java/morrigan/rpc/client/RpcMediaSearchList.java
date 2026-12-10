@@ -9,9 +9,6 @@ import faecommon.mediatoadclient.RpcClient;
 import io.grpc.StatusRuntimeException;
 import mediatoad.rpc.MediaToadProto.AboutReply;
 import mediatoad.rpc.MediaToadProto.AboutRequest;
-import mediatoad.rpc.MediaToadProto.ChooseMediaReply;
-import mediatoad.rpc.MediaToadProto.ChooseMediaRequest;
-import mediatoad.rpc.MediaToadProto.ChooseMethod;
 import mediatoad.rpc.MediaToadProto.SortField;
 import morrigan.model.exceptions.MorriganException;
 import morrigan.model.media.AbstractItem;
@@ -29,15 +26,15 @@ public class RpcMediaSearchList extends RpcMediaList {
 	private volatile SortColumn sortColumn = null;
 	private volatile SortDirection sortDirection = SortDirection.ASC;
 	private volatile List<SortColumn> supportSortColumns = null;
-	private volatile List<PlaybackOrder> supportChooseMethods = null;
 
 	public RpcMediaSearchList(
 			final ListRef listRef,
 			final RemoteInstance ri,
 			final RpcClient rpcClient,
 			final RpcItemCache itemCache,
-			final RpcContentServlet rpcContentServer) {
-		super(listRef, ri, rpcClient, itemCache, rpcContentServer);
+			final RpcContentServlet rpcContentServer,
+			final SupportedChooseMethods supportedChooseMethods) {
+		super(listRef, ri, rpcClient, itemCache, rpcContentServer, supportedChooseMethods);
 	}
 
 	@Override
@@ -122,52 +119,13 @@ public class RpcMediaSearchList extends RpcMediaList {
 	}
 
 	@Override
-	public List<PlaybackOrder> getSupportedChooseMethods() throws MorriganException {
-		if (this.supportChooseMethods != null) return this.supportChooseMethods;
-
-		final AboutReply about;
-		try {
-			about = blockingStub().about(AboutRequest.newBuilder().build());
-		}
-		catch (final StatusRuntimeException e) {
-			throw new MorriganException("about() RPC failed: " + e.toString(), e);
-		}
-
-		final List<PlaybackOrder> ret = new ArrayList<>();
-		for (final ChooseMethod cm : about.getSupportedChooseMethodList()) {
-			final PlaybackOrder po = EnumMapper.ORDER_RPC_TO_MN.get(cm);
-			if (po != null) ret.add(po);
-		}
-		if (ret.size() < 1) ret.add(PlaybackOrder.UNSPECIFIED);
-		this.supportChooseMethods = ret;
-		return ret;
-	}
-
-	@Override
 	public PlaybackOrder getDefaultChooseMethod() {
 		return PlaybackOrder.RANDOM;
 	}
 
 	@Override
 	public MediaItem chooseItem(final PlaybackOrder order, final MediaItem previousItem) throws MorriganException {
-		final String query = addAudioOrVideoFilter(this.listRef.getSearch());
-		final ChooseMediaRequest.Builder req = ChooseMediaRequest.newBuilder()
-				.setQuery(query)
-				.setCount(1);
-		if (this.ri.getCollectionName() != null) req.setCollectionName(this.ri.getCollectionName());
-
-		final ChooseMethod cm = EnumMapper.ORDER_MN_TO_RPC.get(order);
-		if (cm == null) throw new IllegalArgumentException("Unsupported method: " + order);
-		req.setMethod(cm);
-
-		try {
-			final ChooseMediaReply resp = blockingStub().chooseMedia(req.build());
-			if (resp.getItemCount() < 1) return null;
-			return makeItem(resp.getItem(0));
-		}
-		catch (final StatusRuntimeException e) {
-			throw new MorriganException("chooseMedia() RPC failed: " + e.toString(), e);
-		}
+		return chooseMediaRpc(addAudioOrVideoFilter(this.listRef.getSearch()), null, order, previousItem);
 	}
 
 }

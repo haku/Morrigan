@@ -29,6 +29,7 @@ public class RpcMediaNodeListTest {
 
 	private MediaBlockingStub blockingStub;
 	private RpcItemCache itemCache;
+	private SupportedChooseMethods supportedChooseMethods;
 	private RpcMediaNodeList undertest;
 
 	@Before
@@ -37,15 +38,16 @@ public class RpcMediaNodeListTest {
 		final RemoteInstance ri = mock(RemoteInstance.class);
 		final RpcClient rpcClient = mock(RpcClient.class);
 		this.itemCache = new RpcItemCache();
+		this.supportedChooseMethods = mock();
 		this.blockingStub = mock(MediaBlockingStub.class);
 		when(ri.getLocalIdentifier()).thenReturn("target");
 		when(rpcClient.getMediaBlockingStub("target")).thenReturn(this.blockingStub);
-		this.undertest = new RpcMediaNodeList(ref, "title", ri, rpcClient, this.itemCache, null);
+		this.undertest = new RpcMediaNodeList(ref, "title", ri, rpcClient, this.itemCache, null, this.supportedChooseMethods);
 	}
 
 	@Test
 	public void itImplementsEquals() throws Exception {
-		final RpcMediaNodeList other = new RpcMediaNodeList(this.undertest.getListRef(), "whatever", null, null, null, null);
+		final RpcMediaNodeList other = new RpcMediaNodeList(this.undertest.getListRef(), "whatever", mock(), mock(), null, null, this.supportedChooseMethods);
 		assertEquals(other, this.undertest);
 	}
 
@@ -82,7 +84,8 @@ public class RpcMediaNodeListTest {
 
 	@Test
 	public void itReportsSupportedChooseMethods() throws Exception {
-		assertThat(this.undertest.getSupportedChooseMethods(), contains(PlaybackOrder.SEQUENTIAL));
+		when(this.supportedChooseMethods.get()).thenReturn(List.of(PlaybackOrder.BYLASTPLAYED));
+		assertThat(this.undertest.getSupportedChooseMethods(), contains(PlaybackOrder.BYLASTPLAYED, PlaybackOrder.SEQUENTIAL));
 	}
 
 	@Test

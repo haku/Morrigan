@@ -46,7 +46,7 @@ public class MnRpcRemotesManager extends RpcRemotesManager {
 		for (final RemoteInstance ri : this.rpcClient.getRemoteInstances()) {
 			final ListRef ref = ListRef.forRpcNode(ri.getLocalIdentifier(), ListRef.RPC_ROOT_NODE_ID);
 			final RpcItemCache itemCache = new RpcItemCache();  // this is per-remote to avoid ID clashes.
-			this.mediaFactory.addExternalList(new RpcMediaNodeList(ref, "", ri, this.rpcClient, itemCache, this.rpcContentServer,
+			this.mediaFactory.addExternalList(new RpcMediaNodeList(ref, "", ri, this.rpcClient, itemCache, this.rpcContentServer, null,
 					((RemoteInstanceWithArgs) ri).args.getSortByName()));
 		}
 	}

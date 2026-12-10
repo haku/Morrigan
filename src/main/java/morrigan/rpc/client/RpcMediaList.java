@@ -22,6 +22,9 @@ import faecommon.mediatoadclient.RpcClient;
 import io.grpc.StatusRuntimeException;
 import mediatoad.rpc.MediaGrpc.MediaBlockingStub;
 import mediatoad.rpc.MediaToadProto;
+import mediatoad.rpc.MediaToadProto.ChooseMediaReply;
+import mediatoad.rpc.MediaToadProto.ChooseMediaRequest;
+import mediatoad.rpc.MediaToadProto.ChooseMethod;
 import mediatoad.rpc.MediaToadProto.ExcludedChange;
 import mediatoad.rpc.MediaToadProto.HasMediaReply;
 import mediatoad.rpc.MediaToadProto.HasMediaRequest;
@@ -59,6 +62,7 @@ import morrigan.model.media.SortColumn;
 import morrigan.model.media.SortColumn.SortDirection;
 import morrigan.model.media.TagAndCount;
 import morrigan.model.media.internal.MediaAlbumImpl;
+import morrigan.player.PlaybackOrder;
 import morrigan.player.contentproxy.ContentProxy;
 import morrigan.sqlitewrapper.DbException;
 
@@ -67,11 +71,12 @@ public abstract class RpcMediaList extends EphemeralMediaList {
 	protected final ListRef listRef;
 	protected final RemoteInstance ri;
 	protected final RpcItemCache itemCache;
+	protected final SupportedChooseMethods supportedChooseMethods;
 	private final RpcClient rpcClient;
 	private final RpcContentServlet rpcContentServer;
 
-	private volatile boolean neverRead = true;
 	protected volatile List<String> mediaItemIds = Collections.emptyList();
+	private volatile boolean neverRead = true;
 	private volatile long durationOfLastRead = -1;
 
 	public RpcMediaList(
@@ -79,12 +84,16 @@ public abstract class RpcMediaList extends EphemeralMediaList {
 			final RemoteInstance ri,
 			final RpcClient rpcClient,
 			final RpcItemCache itemCache,
-			final RpcContentServlet rpcContentServer) {
+			final RpcContentServlet rpcContentServer,
+			final SupportedChooseMethods supportedChooseMethods) {
 		this.listRef = listRef;
 		this.ri = ri;
 		this.rpcClient = rpcClient;
 		this.itemCache = itemCache;
 		this.rpcContentServer = rpcContentServer;
+		this.supportedChooseMethods = supportedChooseMethods != null
+				? supportedChooseMethods
+				: new SupportedChooseMethods(blockingStub());
 	}
 
 	@Override
@@ -124,7 +133,7 @@ public abstract class RpcMediaList extends EphemeralMediaList {
 	@Override
 	public MediaList makeNode(final String nodeId, final String title) throws MorriganException {
 		final ListRef ref = ListRef.forRpcNode(this.listRef.getListId(), nodeId);
-		return new RpcMediaNodeList(ref, title, this.ri, this.rpcClient, this.itemCache, this.rpcContentServer);
+		return new RpcMediaNodeList(ref, title, this.ri, this.rpcClient, this.itemCache, this.rpcContentServer, this.supportedChooseMethods);
 	}
 
 	@Override
@@ -135,7 +144,7 @@ public abstract class RpcMediaList extends EphemeralMediaList {
 	@Override
 	public MediaList makeView(final String filter) throws MorriganException {
 		final ListRef ref = ListRef.forRpcSearch(this.listRef.getListId(), filter);
-		return new RpcMediaSearchList(ref, this.ri, this.rpcClient, this.itemCache, this.rpcContentServer);
+		return new RpcMediaSearchList(ref, this.ri, this.rpcClient, this.itemCache, this.rpcContentServer, this.supportedChooseMethods);
 	}
 
 	protected MediaBlockingStub blockingStub() {
@@ -217,6 +226,32 @@ public abstract class RpcMediaList extends EphemeralMediaList {
 		catch (final StatusRuntimeException e) {
 			throw new MorriganException("listNode() RPC failed: " + e.toString(), e);
 		}
+	}
+
+	protected MediaItem chooseMediaRpc(final String query, final String nodeId, final PlaybackOrder order, final MediaItem previousItem) throws MorriganException {
+		final ChooseMediaRequest.Builder req = ChooseMediaRequest.newBuilder()
+				.setQuery(query)
+				.setCount(1);
+		if (nodeId != null) req.setNodeId(nodeId);
+		if (this.ri.getCollectionName() != null) req.setCollectionName(this.ri.getCollectionName());
+
+		final ChooseMethod cm = EnumMapper.ORDER_MN_TO_RPC.get(order);
+		if (cm == null) throw new IllegalArgumentException("Unsupported method: " + order);
+		req.setMethod(cm);
+
+		try {
+			final ChooseMediaReply resp = blockingStub().chooseMedia(req.build());
+			if (resp.getItemCount() < 1) return null;
+			return makeItem(resp.getItem(0));
+		}
+		catch (final StatusRuntimeException e) {
+			throw new MorriganException("chooseMedia() RPC failed: " + e.toString(), e);
+		}
+	}
+
+	@Override
+	public List<PlaybackOrder> getSupportedChooseMethods() throws MorriganException {
+		return this.supportedChooseMethods.get();
 	}
 
 	@Override

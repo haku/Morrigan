@@ -47,12 +47,12 @@ public class RpcMediaSearchListTest {
 		this.blockingStub = mock(MediaBlockingStub.class);
 		when(ri.getLocalIdentifier()).thenReturn("target");
 		when(rpcClient.getMediaBlockingStub("target")).thenReturn(this.blockingStub);
-		this.undertest = new RpcMediaSearchList(ref, ri, rpcClient, itemCache, contentServer);
+		this.undertest = new RpcMediaSearchList(ref, ri, rpcClient, itemCache, contentServer, null);
 	}
 
 	@Test
 	public void itImplementsEquals() throws Exception {
-		final RpcMediaSearchList other = new RpcMediaSearchList(this.undertest.getListRef(), null, null, null, null);
+		final RpcMediaSearchList other = new RpcMediaSearchList(this.undertest.getListRef(), mock(), mock(), null, null, null);
 		assertEquals(other, this.undertest);
 	}
 

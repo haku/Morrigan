@@ -1,7 +1,6 @@
 package morrigan.rpc.client;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
@@ -32,8 +31,9 @@ public class RpcMediaNodeList extends RpcMediaList {
 			final RemoteInstance ri,
 			final RpcClient rpcClient,
 			final RpcItemCache itemCache,
-			final RpcContentServlet rpcContentServer) {
-		this(listRef, title, ri, rpcClient, itemCache, rpcContentServer, null);
+			final RpcContentServlet rpcContentServer,
+			final SupportedChooseMethods supportedChooseMethods) {
+		this(listRef, title, ri, rpcClient, itemCache, rpcContentServer, supportedChooseMethods, null);
 	}
 
 	public RpcMediaNodeList(
@@ -43,8 +43,9 @@ public class RpcMediaNodeList extends RpcMediaList {
 			final RpcClient rpcClient,
 			final RpcItemCache itemCache,
 			final RpcContentServlet rpcContentServer,
+			final SupportedChooseMethods supportedChooseMethods,
 			final String sortByTitle) {
-		super(listRef, ri, rpcClient, itemCache, rpcContentServer);
+		super(listRef, ri, rpcClient, itemCache, rpcContentServer, supportedChooseMethods);
 		this.title = title;
 		this.sortByTitle = sortByTitle;
 	}
@@ -131,7 +132,9 @@ public class RpcMediaNodeList extends RpcMediaList {
 
 	@Override
 	public List<PlaybackOrder> getSupportedChooseMethods() {
-		return Arrays.asList(PlaybackOrder.SEQUENTIAL);
+		final List<PlaybackOrder> ret = new ArrayList<>(this.supportedChooseMethods.get());
+		ret.add(PlaybackOrder.SEQUENTIAL);
+		return ret;
 	}
 
 	@Override
@@ -145,7 +148,7 @@ public class RpcMediaNodeList extends RpcMediaList {
 		case SEQUENTIAL:
 			return chooseSequential(previousItem);
 		default:
-			throw new IllegalArgumentException("Unsupported choose method.");
+			return chooseMediaRpc(addAudioOrVideoFilter(null), getNodeId(), order, previousItem);
 		}
 	}
 
