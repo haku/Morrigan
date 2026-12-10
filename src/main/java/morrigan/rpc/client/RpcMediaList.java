@@ -117,7 +117,7 @@ public abstract class RpcMediaList extends EphemeralMediaList {
 
 	@Override
 	public String getListName() {
-		return this.listRef.getListId();
+		return this.ri.getLocalIdentifier();
 	}
 
 	@Override
