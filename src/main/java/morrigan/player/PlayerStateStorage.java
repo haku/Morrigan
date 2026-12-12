@@ -123,7 +123,7 @@ public class PlayerStateStorage {
 			}
 
 			if ((state.isPlaying || state.positionMillis > 0L) && player.getCurrentItem() != null) {
-				player.loadAndStartPlaying(player.getCurrentItem(), state.positionMillis, !state.isPlaying);
+				player.scheduleRestore(player.getCurrentItem(), state.positionMillis, !state.isPlaying);
 			}
 
 			LOG.info("Restorted state for player {}: {}", player.getId(), state);

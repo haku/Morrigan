@@ -8,6 +8,7 @@ import java.util.concurrent.TimeUnit;
 
 import faecommon.rpc.RpcTarget;
 import io.grpc.CallCredentials;
+import io.grpc.ConnectivityState;
 import io.grpc.ManagedChannel;
 import mediatoad.rpc.MediaGrpc;
 import mediatoad.rpc.MediaGrpc.MediaBlockingStub;
@@ -51,6 +52,12 @@ public class RpcClient {
 
 	public MediaBlockingStub getMediaBlockingStub(final RemoteInstance ri) {
 		return this.getMediaBlockingStub(ri.getLocalIdentifier());
+	}
+
+	public ConnectivityState makeChannelReady(final RemoteInstance ri) {
+		final ManagedChannel channel = this.managedChannels.get(ri.getTarget());
+		if (channel == null) throw new IllegalArgumentException("No channel found for: " + ri.getTarget());
+		return channel.getState(true);
 	}
 
 	public MediaBlockingStub getMediaBlockingStub(final String rid) {

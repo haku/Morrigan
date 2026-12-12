@@ -60,12 +60,14 @@ public class PlayerStateStorageTest {
 
 		this.listRef0 = ListRef.forLocalSearch("some-db", "t=foo OR t=bar");
 		this.mediaList0 = mock(MediaList.class);
+		when(this.mediaList0.makeReady()).thenReturn(true);
 		when(this.mediaList0.getListRef()).thenReturn(this.listRef0);
 		when(this.mediaList0.getListName()).thenReturn("list0");
 		when(this.mediaFactory.getList(this.listRef0)).thenReturn(this.mediaList0);
 
 		this.listRef1 = ListRef.forRpcNode("some-rpc-list", "some-rpc-node");
 		this.mediaList1 = mock(MediaList.class);
+		when(this.mediaList1.makeReady()).thenReturn(true);
 		when(this.mediaList1.getListRef()).thenReturn(this.listRef1);
 		when(this.mediaList1.getListName()).thenReturn("list1");
 

@@ -228,6 +228,7 @@ public abstract class PlayItem {
 		public PlayItem makeReady(final ExFunction<ListRef, MediaList, MorriganException> listSupplier) throws MorriganException {
 			final MediaList list = listSupplier.apply(this.listRef);
 			if (list == null) return null;
+			if (!list.makeReady()) return null;
 
 			if (this.filepath == null && this.remoteId == null && this.md5 == null) return new ReadyPlayItem(PlayItemType.PLAYABLE, list, null, null);
 

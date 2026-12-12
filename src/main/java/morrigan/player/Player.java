@@ -35,6 +35,15 @@ public interface Player {
 	 */
 	void loadAndStartPlaying(final PlayItem item, final long playFromPositionMillis, final boolean startPaused);
 
+	/**
+	 * Called on start up with saved player state.
+	 * May need to wait and retry until PlayItem backend is ready.
+	 * This assumes the same item has already been set with setCurrentList(), as this will be used to detected
+	 * something has changed and restore should be abandoned.
+	 * This method MUST only be called once.
+	 */
+	void scheduleRestore(final PlayItem item, final long playFromPositionMillis, final boolean startPaused);
+
 	void pausePlaying();
 
 	void stopPlaying();

@@ -42,6 +42,15 @@ public interface MediaList extends List<AbstractItem> {
 
 	UUID getUuid();
 
+	/**
+	 * Attempt to establish any necessary state or connections.
+	 * Returns false if unable to do so by can maybe try again later.
+	 * TODO should this be a tri-state with a perm-failed option?
+	 */
+	default boolean makeReady() {
+		return true;
+	}
+
 	DirtyState getDirtyState ();
 	void setDirtyState (DirtyState state);
 

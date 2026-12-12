@@ -16,9 +16,12 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 
 import org.apache.commons.lang3.StringUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import faecommon.mediatoadclient.RemoteInstance;
 import faecommon.mediatoadclient.RpcClient;
+import io.grpc.ConnectivityState;
 import io.grpc.StatusRuntimeException;
 import mediatoad.rpc.MediaGrpc.MediaBlockingStub;
 import mediatoad.rpc.MediaToadProto;
@@ -28,6 +31,8 @@ import mediatoad.rpc.MediaToadProto.ChooseMethod;
 import mediatoad.rpc.MediaToadProto.ExcludedChange;
 import mediatoad.rpc.MediaToadProto.HasMediaReply;
 import mediatoad.rpc.MediaToadProto.HasMediaRequest;
+import mediatoad.rpc.MediaToadProto.IsReadyReply;
+import mediatoad.rpc.MediaToadProto.IsReadyRequest;
 import mediatoad.rpc.MediaToadProto.ListAlbumsReply;
 import mediatoad.rpc.MediaToadProto.ListAlbumsRequest;
 import mediatoad.rpc.MediaToadProto.ListNodeReply;
@@ -67,6 +72,8 @@ import morrigan.player.contentproxy.ContentProxy;
 import morrigan.sqlitewrapper.DbException;
 
 public abstract class RpcMediaList extends EphemeralMediaList {
+
+	private static final Logger LOG = LoggerFactory.getLogger(RpcMediaList.class);
 
 	protected final ListRef listRef;
 	protected final RemoteInstance ri;
@@ -128,6 +135,24 @@ public abstract class RpcMediaList extends EphemeralMediaList {
 	@Override
 	public UUID getUuid() {
 		return UUID.nameUUIDFromBytes(this.ri.getLocalIdentifier().getBytes(StandardCharsets.UTF_8));
+	}
+
+	@Override
+	public boolean makeReady() {
+		final ConnectivityState state = this.rpcClient.makeChannelReady(this.ri);
+		if (state != ConnectivityState.READY && state != ConnectivityState.IDLE) {
+			LOG.info("Channel to {} is not ready: {}", this.ri, state);
+			return false;
+		}
+
+		try {
+			final IsReadyReply resp = blockingStub().isReady(IsReadyRequest.newBuilder().build());
+			return resp.getStartupComplete();
+		}
+		catch (final StatusRuntimeException e) {
+			LOG.info("IsReady() to {} status: {}", this.ri, e.getStatus());
+			return false;
+		}
 	}
 
 	@Override

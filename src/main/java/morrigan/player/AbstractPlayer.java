@@ -2,6 +2,7 @@ package morrigan.player;
 
 import java.io.File;
 import java.io.FileNotFoundException;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -26,6 +27,7 @@ import morrigan.transcode.Transcode;
 import morrigan.transcode.TranscodeContext;
 import morrigan.transcode.TranscodeProfile;
 import morrigan.transcode.Transcoder;
+import morrigan.util.ExponentialBackoff;
 import morrigan.util.StringHelper;
 
 public abstract class AbstractPlayer implements Player {
@@ -49,6 +51,9 @@ public abstract class AbstractPlayer implements Player {
 	private final PlayerEventListenerCaller listeners = new PlayerEventListenerCaller();
 
 	private final AtomicReference<PlaybackOrder> playbackOrder = new AtomicReference<>(PlaybackOrder.MANUAL);
+	/**
+	 * What was actually used if the list does not support the requested order.
+	 */
 	private volatile PlaybackOrder playbackOrderOverride = null;
 
 	private final AtomicReference<MediaList> currentList = new AtomicReference<>();
@@ -63,6 +68,7 @@ public abstract class AbstractPlayer implements Player {
 	private volatile long saveStatePeriodicQueueVersion;
 	private volatile PlayState saveStatePeriodicPlayState;
 
+	private final ExponentialBackoff stateRestoreBackoff = new ExponentialBackoff(Duration.ofSeconds(30), Duration.ofMinutes(10));
 	private volatile boolean stateRestoreAttempted = false;
 	private volatile boolean loadingTrack = false;
 
@@ -128,9 +134,47 @@ public abstract class AbstractPlayer implements Player {
 		if (!this.alive.get()) throw new IllegalStateException("Player is disposed: " + toString());
 	}
 
+	/**
+	 * This is a separate call in case the saved state is broken in some way, so can be used to signal giving up.
+	 */
 	@Override
 	public void markStateRestoreAttempted() {
 		this.stateRestoreAttempted = true;
+	}
+
+	// TODO save playFromPositionMillis and startPaused somewhere so they get saved back out to protect against
+	// successive restarts where resolving the item fails.
+
+	@Override
+	public void scheduleRestore(final PlayItem argItem, final long playFromPositionMillis, final boolean startPaused) {
+		if (argItem == null) return;
+
+		final PlayItem curItem = getCurrentItem();
+		if (!argItem.equals(curItem)) {
+			LOG.info("{}: Abandoning restore as item does not match current ({} != {}).", this.id, argItem, curItem);
+			return;
+		}
+
+		try {
+			final PlayItem readyItem = argItem.makeReady(this.mediaFactory);
+
+			if (readyItem != null) {
+				loadAndStartPlaying(readyItem, playFromPositionMillis, startPaused);
+				LOG.info("{}: Scheduled restore successful.");
+				return;
+			}
+
+			final Duration delay = this.stateRestoreBackoff.getDelay();
+			LOG.info("{}: Can not make play item ready, retry in: {}", this.id, delay);
+
+			this.schEx.schedule(
+					() -> scheduleRestore(argItem, playFromPositionMillis, startPaused),
+					delay.toMillis(), TimeUnit.MILLISECONDS);
+		}
+		catch (final Exception e) {
+			this.listeners.onException(e);
+		}
+
 	}
 
 	/**

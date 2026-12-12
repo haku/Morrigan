@@ -27,6 +27,7 @@ public class PlayItemTest {
 	public void before() throws Exception {
 		this.listRef = ListRef.forLocalSearch("my-db", "t=foo");
 		this.list = mock(MediaList.class);
+		when(this.list.makeReady()).thenReturn(true);  // TODO make a test that uses this?
 
 		this.mf = mock(MediaFactory.class);
 		when(this.mf.getList(this.listRef)).thenReturn(this.list);
