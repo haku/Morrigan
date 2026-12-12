@@ -397,11 +397,17 @@ public abstract class AbstractPlayer implements Player {
 					if (item == null) throw new MorriganException("Failed to resolve item: " + argItem);
 
 					if (!item.hasItem()) {
-						if (!item.hasList()) return;  // can not pick a track without a list.
+						if (!item.hasList()) {
+							LOG.info("{}: PlayItem has no item or list, so nothing to play: {}", AbstractPlayer.this.id, item);
+							return;
+						}
 						AbstractPlayer.this.currentList.set(item.getList());  // list only items update the current list.
 
 						final MediaItem track = findTrackForListOnlyPlayItem(item);
-						if (track == null) return;
+						if (track == null) {
+							LOG.info("{}: No tracks found in list: {}", AbstractPlayer.this.id, item);
+							return;
+						}
 						item = item.withItem(track);
 					}
 
@@ -449,6 +455,7 @@ public abstract class AbstractPlayer implements Player {
 				loadAndStartPlaying(nextItemToPlay, 0L, false);
 			}
 			else {
+				LOG.info("{}: findNextItemToPlay() => null", AbstractPlayer.this.id);
 				stopPlaying();
 			}
 		}
