@@ -3,8 +3,6 @@ package morrigan.model.media;
 import java.io.File;
 import java.util.List;
 
-import morrigan.model.db.IDbItem;
-
 
 public interface MediaStorageLayerChangeListener {
 //	- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
@@ -18,10 +16,10 @@ public interface MediaStorageLayerChangeListener {
 	void mediaItemRemoved (String filePath);
 	void mediaItemUpdated (MediaItem item);
 
-	void mediaItemTagAdded (IDbItem item, String tag, MediaTagType type, MediaTagClassification mtc);
-	void mediaItemTagsMoved (IDbItem fromItem, IDbItem toItem);
-	void mediaItemTagRemoved (MediaTag tag);
-	void mediaItemTagsCleared (IDbItem item);
+	void mediaItemTagAdded (MediaItem item, String tag, MediaTagType type, MediaTagClassification mtc);
+	void mediaItemTagsMoved (MediaItem fromItem, MediaItem toItem);
+	void mediaItemTagRemoved (MediaItem item, MediaTag tag);
+	void mediaItemTagsCleared (MediaItem item);
 
 //	- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 }

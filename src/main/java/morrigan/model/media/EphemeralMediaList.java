@@ -8,7 +8,6 @@ import java.util.Collections;
 import java.util.Date;
 import java.util.List;
 
-import morrigan.model.db.IDbItem;
 import morrigan.model.exceptions.MorriganException;
 import morrigan.model.media.MediaItem.MediaType;
 import morrigan.model.media.internal.ItemTagsImpl;
@@ -76,12 +75,12 @@ public abstract class EphemeralMediaList extends AbstractList<AbstractItem> impl
 	}
 
 	@Override
-	public boolean hasTagsIncludingDeleted (final IDbItem item) throws MorriganException {
+	public boolean hasTagsIncludingDeleted (final MediaItem item) throws MorriganException {
 		return false;
 	}
 
 	@Override
-	public boolean hasTag (final IDbItem item, final String tag, final MediaTagType type, final MediaTagClassification mtc) throws MorriganException {
+	public boolean hasTag (final MediaItem item, final String tag, final MediaTagType type, final MediaTagClassification mtc) throws MorriganException {
 		return false;
 	}
 
@@ -101,17 +100,17 @@ public abstract class EphemeralMediaList extends AbstractList<AbstractItem> impl
 	}
 
 	@Override
-	public void addTag (final IDbItem item, final String tag, final MediaTagType type, final String mtc) throws MorriganException {
+	public void addTag (final MediaItem item, final String tag, final MediaTagType type, final String mtc) throws MorriganException {
 		throw new UnsupportedOperationException("Not supported.");
 	}
 
 	@Override
-	public void addTag (final IDbItem item, final String tag, final MediaTagType type, final String mtc, final Date modified, final boolean deleted) throws MorriganException {
+	public void addTag (final MediaItem item, final String tag, final MediaTagType type, final String mtc, final Date modified, final boolean deleted) throws MorriganException {
 		throw new UnsupportedOperationException("Not supported.");
 	}
 
 	@Override
-	public void moveTags (final IDbItem fromItem, final IDbItem toItem) throws MorriganException {
+	public void moveTags (final MediaItem fromItem, final MediaItem toItem) throws MorriganException {
 		throw new UnsupportedOperationException("Not supported.");
 	}
 
@@ -121,7 +120,7 @@ public abstract class EphemeralMediaList extends AbstractList<AbstractItem> impl
 	}
 
 	@Override
-	public void clearTags (final IDbItem item) throws MorriganException {
+	public void clearTags (final MediaItem item) throws MorriganException {
 		// NOOP.
 	}
 
@@ -256,17 +255,17 @@ public abstract class EphemeralMediaList extends AbstractList<AbstractItem> impl
 	}
 
 	@Override
-	public void addToAlbum (final MediaAlbum album, final IDbItem item) throws MorriganException {
+	public void addToAlbum (final MediaAlbum album, final MediaItem item) throws MorriganException {
 		throw new UnsupportedOperationException("Not supported.");
 	}
 
 	@Override
-	public void removeFromAlbum (final MediaAlbum album, final IDbItem item) throws MorriganException {
+	public void removeFromAlbum (final MediaAlbum album, final MediaItem item) throws MorriganException {
 		throw new UnsupportedOperationException("Not supported.");
 	}
 
 	@Override
-	public int removeFromAllAlbums (final IDbItem item) throws MorriganException {
+	public int removeFromAllAlbums (final MediaItem item) throws MorriganException {
 		throw new UnsupportedOperationException("Not supported.");
 	}
 

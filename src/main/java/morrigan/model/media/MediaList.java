@@ -14,7 +14,6 @@ import javax.servlet.http.HttpServletResponse;
 
 import org.apache.commons.lang3.StringUtils;
 
-import morrigan.model.db.IDbItem;
 import morrigan.model.exceptions.MorriganException;
 import morrigan.model.media.MediaItem.MediaType;
 import morrigan.model.media.SortColumn.SortDirection;
@@ -149,8 +148,8 @@ public interface MediaList extends List<AbstractItem> {
 
 	List<TagAndCount> getTopTags (int countLimit) throws MorriganException;
 	List<TagAndCount> tagSearch (String query, MatchMode mode, int resLimit) throws MorriganException;
-	boolean hasTagsIncludingDeleted (IDbItem item) throws MorriganException;
-	boolean hasTag (IDbItem item, String tag, MediaTagType type, MediaTagClassification mtc) throws MorriganException;
+	boolean hasTagsIncludingDeleted (MediaItem item) throws MorriganException;
+	boolean hasTag (MediaItem item, String tag, MediaTagType type, MediaTagClassification mtc) throws MorriganException;
 
 	List<MediaTag> getTagsIncludingDeleted (MediaItem item) throws MorriganException;
 
@@ -160,11 +159,11 @@ public interface MediaList extends List<AbstractItem> {
 	ItemTags readTags (MediaItem item) throws MorriganException;
 
 	void addTag (MediaItem item, String tag) throws MorriganException;
-	void addTag (IDbItem item, String tag, MediaTagType type, String mtc) throws MorriganException;
-	void addTag (IDbItem item, String tag, MediaTagType type, String mtc, Date modified, boolean deleted) throws MorriganException;
-	void moveTags (IDbItem fromItem, IDbItem toItem) throws MorriganException;
+	void addTag (MediaItem item, String tag, MediaTagType type, String mtc) throws MorriganException;
+	void addTag (MediaItem item, String tag, MediaTagType type, String mtc, Date modified, boolean deleted) throws MorriganException;
+	void moveTags (MediaItem fromItem, MediaItem toItem) throws MorriganException;
 	void removeTag (MediaItem item, MediaTag tag) throws MorriganException;
-	void clearTags (IDbItem item) throws MorriganException;
+	void clearTags (MediaItem item) throws MorriganException;
 
 	/**
 	 * Returns existing album if it already exists.
@@ -181,12 +180,12 @@ public interface MediaList extends List<AbstractItem> {
 	/**
 	 * Will have no effect if already in album.
 	 */
-	void addToAlbum (MediaAlbum album, IDbItem item) throws MorriganException;
-	void removeFromAlbum (MediaAlbum album, IDbItem item) throws MorriganException;
+	void addToAlbum (MediaAlbum album, MediaItem item) throws MorriganException;
+	void removeFromAlbum (MediaAlbum album, MediaItem item) throws MorriganException;
 	/**
 	 * Returns number of items removed.
 	 */
-	int removeFromAllAlbums (IDbItem item) throws MorriganException;
+	int removeFromAllAlbums (MediaItem item) throws MorriganException;
 
 	/**
 	 * @return Cover art item or null.

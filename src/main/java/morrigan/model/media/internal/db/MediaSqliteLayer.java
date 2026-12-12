@@ -10,10 +10,12 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Date;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -52,12 +54,11 @@ public class MediaSqliteLayer extends GenericSqliteLayer implements MediaStorage
 		this.itemFactory = itemFactory;
 	}
 
-	private final Collection<MediaStorageLayerChangeListener> changeListeners = Collections.synchronizedList(new ArrayList<MediaStorageLayerChangeListener>());
+	private final Set<MediaStorageLayerChangeListener> changeListeners = Collections.synchronizedSet(new HashSet<>());
 	private final MediaStorageLayerChangeListener changeCaller = new MediaStorageLayerChangeListenerAdaptor(this.changeListeners);
 
 	@Override
 	public void addChangeListener(final MediaStorageLayerChangeListener listener) {
-		// TODO rewrite this to use a map instead?
 		if (!this.changeListeners.contains(listener)) this.changeListeners.add(listener);
 	}
 
@@ -626,16 +627,16 @@ public class MediaSqliteLayer extends GenericSqliteLayer implements MediaStorage
 	}
 
 	@Override
-	public boolean addTag (final IDbItem item, final String tag, final MediaTagType type, final String clsName) throws DbException {
+	public boolean addTag (final MediaItem item, final String tag, final MediaTagType type, final String clsName) throws DbException {
 		return _addTag(item, tag, type, clsName, true, null, false);
 	}
 
 	@Override
-	public boolean addTag (final IDbItem item, final String tag, final MediaTagType type, final String mtc, final Date modified, final boolean deleted) throws DbException {
+	public boolean addTag (final MediaItem item, final String tag, final MediaTagType type, final String mtc, final Date modified, final boolean deleted) throws DbException {
 		return _addTag(item, tag, type, mtc, false, modified, deleted);
 	}
 
-	private boolean _addTag (final IDbItem item, final String tag, final MediaTagType type, final String clsName, final boolean dateNow, final Date modified, final boolean deleted) throws DbException {
+	private boolean _addTag (final MediaItem item, final String tag, final MediaTagType type, final String clsName, final boolean dateNow, final Date modified, final boolean deleted) throws DbException {
 		MediaTagClassification mtc = null;
 		if (clsName != null && !clsName.isEmpty()) {
 			mtc = getTagClassification(clsName);
@@ -645,11 +646,11 @@ public class MediaSqliteLayer extends GenericSqliteLayer implements MediaStorage
 	}
 
 	@Override
-	public boolean addTag (final IDbItem item, final String tag) throws DbException {
+	public boolean addTag (final MediaItem item, final String tag) throws DbException {
 		return _addTag(item, tag, MediaTagType.MANUAL, (MediaTagClassification) null, true, null, false);
 	}
 
-	private boolean _addTag (final IDbItem item, final String tag, final MediaTagType type, final MediaTagClassification mtc, final boolean dateNow, final Date modified, final boolean deleted) throws DbException {
+	private boolean _addTag (final MediaItem item, final String tag, final MediaTagType type, final MediaTagClassification mtc, final boolean dateNow, final Date modified, final boolean deleted) throws DbException {
 		if (dateNow && modified != null) throw new IllegalArgumentException("if dateNow modified must be null.");
 		if (dateNow && deleted) throw new IllegalArgumentException("if dateNow can not be deleted.");
 
@@ -716,7 +717,7 @@ public class MediaSqliteLayer extends GenericSqliteLayer implements MediaStorage
 	}
 
 	@Override
-	public void moveTags (final IDbItem from_item, final IDbItem to_item) throws DbException {
+	public void moveTags (final MediaItem from_item, final MediaItem to_item) throws DbException {
 		try (final PreparedStatement ps = getDbCon().prepareStatement(SQL_TBL_TAGS_MOVE)) {
 			ps.setLong(1, to_item.getDbRowId());
 			ps.setLong(2, from_item.getDbRowId());
@@ -732,11 +733,11 @@ public class MediaSqliteLayer extends GenericSqliteLayer implements MediaStorage
 	}
 
 	@Override
-	public void removeTag (final MediaTag tag) throws DbException {
-		_setTagDeleted(tag, tag, true, new Date());
+	public void removeTag (final MediaItem item, final MediaTag tag) throws DbException {
+		_setTagDeleted(item, tag, true, new Date());
 	}
 
-	private void _setTagDeleted(final IDbItem item, final MediaTag tag, final boolean deleted, final Date modified) throws DbException {
+	private void _setTagDeleted(final MediaItem item, final MediaTag tag, final boolean deleted, final Date modified) throws DbException {
 		try (final PreparedStatement ps = getDbCon().prepareStatement(SQL_TBL_TAGS_SET_DELETED)) {
 			ps.setInt(1, deleted ? 1 : 0);
 
@@ -752,7 +753,7 @@ public class MediaSqliteLayer extends GenericSqliteLayer implements MediaStorage
 			final int n = ps.executeUpdate();
 			if (n < 1) throw new DbException("No update occured.");
 
-			this.changeCaller.mediaItemTagAdded(item, tag.getTag(), tag.getType(), tag.getClassification());
+			this.changeCaller.mediaItemTagRemoved(item, tag);
 		}
 		catch (final SQLException e) {
 			throw new DbException(e);
@@ -760,7 +761,7 @@ public class MediaSqliteLayer extends GenericSqliteLayer implements MediaStorage
 	}
 
 	@Override
-	public void clearTags (final IDbItem item) throws DbException {
+	public void clearTags (final MediaItem item) throws DbException {
 		try (final PreparedStatement ps = getDbCon().prepareStatement(SQL_TBL_TAGS_CLEAR)) {
 			ps.setLong(1, item.getDbRowId());
 			final int n = ps.executeUpdate();
@@ -774,7 +775,7 @@ public class MediaSqliteLayer extends GenericSqliteLayer implements MediaStorage
 	}
 
 	@Override
-	public boolean hasTagsIncludingDeleted (final IDbItem item) throws DbException {
+	public boolean hasTagsIncludingDeleted (final MediaItem item) throws DbException {
 		try (final PreparedStatement ps = getDbCon().prepareStatement(SQL_TBL_TAGS_Q_HASANY_INCLUDING_DELETED)) {
 			ps.setLong(1, item.getDbRowId());
 			try (final ResultSet rs = ps.executeQuery()) {
@@ -787,7 +788,7 @@ public class MediaSqliteLayer extends GenericSqliteLayer implements MediaStorage
 	}
 
 	@Override
-	public boolean hasTag (final IDbItem item, final String tag, final MediaTagType type, final MediaTagClassification mtc) throws DbException {
+	public boolean hasTag (final MediaItem item, final String tag, final MediaTagType type, final MediaTagClassification mtc) throws DbException {
 		for (final MediaTag t : _hasTag(item.getDbRowId(), tag, type, mtc)) {
 			if (!t.isDeleted()) return true;
 		}
@@ -878,7 +879,7 @@ public class MediaSqliteLayer extends GenericSqliteLayer implements MediaStorage
 
 
 	@Override
-	public List<MediaTag> getTags (final IDbItem item, final boolean includeDeleted) throws DbException {
+	public List<MediaTag> getTags (final MediaItem item, final boolean includeDeleted) throws DbException {
 		try (final PreparedStatement ps = getDbCon().prepareStatement(includeDeleted ? SQL_TBL_TAGS_Q_ALL_INC_DELETED : SQL_TBL_TAGS_Q_ALL)) {
 			ps.setLong(1, item.getDbRowId());
 			final ResultSet rs = ps.executeQuery();
@@ -1745,7 +1746,7 @@ public class MediaSqliteLayer extends GenericSqliteLayer implements MediaStorage
 		}
 	}
 
-	private boolean _albumHasItem (final MediaAlbum album, final IDbItem item) throws DbException {
+	private boolean _albumHasItem (final MediaAlbum album, final MediaItem item) throws DbException {
 		try (final PreparedStatement ps = getDbCon().prepareStatement(SQL_TBL_ALBUM_ITEMS_Q_HAS)) {
 			ps.setLong(1, album.getDbRowId());
 			ps.setLong(2, item.getDbRowId());
@@ -1762,7 +1763,7 @@ public class MediaSqliteLayer extends GenericSqliteLayer implements MediaStorage
 	}
 
 	@Override
-	public void addToAlbum (final MediaAlbum album, final IDbItem item) throws DbException {
+	public void addToAlbum (final MediaAlbum album, final MediaItem item) throws DbException {
 		if (_albumHasItem(album, item)) return;
 		try (final PreparedStatement ps = getDbCon().prepareStatement(SQL_TBL_ALBUM_ITEMS_ADD)) {
 			ps.setLong(1, album.getDbRowId());
@@ -1776,7 +1777,7 @@ public class MediaSqliteLayer extends GenericSqliteLayer implements MediaStorage
 	}
 
 	@Override
-	public void removeFromAlbum (final MediaAlbum album, final IDbItem item) throws DbException {
+	public void removeFromAlbum (final MediaAlbum album, final MediaItem item) throws DbException {
 		try (final PreparedStatement ps = getDbCon().prepareStatement(SQL_TBL_ALBUM_ITEMS_REMOVE)) {
 			ps.setLong(1, album.getDbRowId());
 			ps.setLong(2, item.getDbRowId());
@@ -1789,7 +1790,7 @@ public class MediaSqliteLayer extends GenericSqliteLayer implements MediaStorage
 	}
 
 	@Override
-	public int removeFromAllAlbums (final IDbItem item) throws DbException {
+	public int removeFromAllAlbums (final MediaItem item) throws DbException {
 		try (final PreparedStatement ps = getDbCon().prepareStatement(SQL_TBL_ALBUM_ITEMS_REMOVE_FROM_ALL)) {
 			ps.setLong(1, item.getDbRowId());
 			return ps.executeUpdate();

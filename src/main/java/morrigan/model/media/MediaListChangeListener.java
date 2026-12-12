@@ -8,7 +8,6 @@ package morrigan.model.media;
  * A null argument does not mean no event as occurred.
  */
 public interface MediaListChangeListener {
-//	- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
 	void eventMessage (String msg);
 
@@ -20,5 +19,36 @@ public interface MediaListChangeListener {
 	void mediaItemsUpdated (MediaItem... items);
 	void mediaItemsForceReadRequired (MediaItem... items);
 
-//	- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+	public static class Blank implements MediaListChangeListener {
+
+		@Override
+		public void eventMessage(String msg) {
+		}
+
+		@Override
+		public void dirtyStateChanged(DirtyState oldState, DirtyState newState) {
+		}
+
+		@Override
+		public void mediaListRead() {
+		}
+
+		@Override
+		public void mediaItemsAdded(MediaItem... items) {
+		}
+
+		@Override
+		public void mediaItemsRemoved(MediaItem... items) {
+		}
+
+		@Override
+		public void mediaItemsUpdated(MediaItem... items) {
+		}
+
+		@Override
+		public void mediaItemsForceReadRequired(MediaItem... items) {
+		}
+
+	}
+
 }

@@ -9,9 +9,11 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -88,7 +90,7 @@ public abstract class AbstractMediaList extends AbstractList<AbstractItem> imple
 //	Dirty state and event listeners.
 
 	private volatile DirtyState dirtyState = DirtyState.CLEAN;
-	protected final List<MediaListChangeListener> changeEventListeners = Collections.synchronizedList(new ArrayList<MediaListChangeListener>());
+	protected final Set<MediaListChangeListener> changeEventListeners = Collections.synchronizedSet(new HashSet<>());
 
 	public abstract boolean isCanBeDirty ();
 
@@ -108,8 +110,7 @@ public abstract class AbstractMediaList extends AbstractList<AbstractItem> imple
 
 	@Override
 	public void addChangeEventListener (final MediaListChangeListener listener) {
-		// TODO rewrite this to use a map instead?
-		if (!this.changeEventListeners.contains(listener)) this.changeEventListeners.add(listener);
+		this.changeEventListeners.add(listener);
 	}
 
 	@Override

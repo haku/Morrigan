@@ -4,7 +4,6 @@ import java.io.File;
 import java.util.Collection;
 import java.util.List;
 
-import morrigan.model.db.IDbItem;
 import morrigan.model.media.MediaItem;
 import morrigan.model.media.MediaStorageLayerChangeListener;
 import morrigan.model.media.MediaTag;
@@ -62,28 +61,28 @@ class MediaStorageLayerChangeListenerAdaptor implements MediaStorageLayerChangeL
 	}
 
 	@Override
-	public void mediaItemTagAdded (final IDbItem item, final String tag, final MediaTagType type, final MediaTagClassification mtc) {
+	public void mediaItemTagAdded (final MediaItem item, final String tag, final MediaTagType type, final MediaTagClassification mtc) {
 		for (MediaStorageLayerChangeListener l : this.changeListeners) {
 			l.mediaItemTagAdded(item, tag, type, mtc);
 		}
 	}
 
 	@Override
-	public void mediaItemTagsMoved (final IDbItem from_item, final IDbItem to_item) {
+	public void mediaItemTagsMoved (final MediaItem from_item, final MediaItem to_item) {
 		for (MediaStorageLayerChangeListener l : this.changeListeners) {
 			l.mediaItemTagsMoved(from_item, to_item);
 		}
 	}
 
 	@Override
-	public void mediaItemTagRemoved (final MediaTag tag) {
+	public void mediaItemTagRemoved (final MediaItem item, final MediaTag tag) {
 		for (MediaStorageLayerChangeListener l : this.changeListeners) {
-			l.mediaItemTagRemoved(tag);
+			l.mediaItemTagRemoved(item, tag);
 		}
 	}
 
 	@Override
-	public void mediaItemTagsCleared (final IDbItem item) {
+	public void mediaItemTagsCleared (final MediaItem item) {
 		for (MediaStorageLayerChangeListener l : this.changeListeners) {
 			l.mediaItemTagsCleared(item);
 		}

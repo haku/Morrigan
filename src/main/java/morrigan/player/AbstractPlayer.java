@@ -21,6 +21,7 @@ import morrigan.model.exceptions.MorriganException;
 import morrigan.model.media.MediaFactory;
 import morrigan.model.media.MediaItem;
 import morrigan.model.media.MediaList;
+import morrigan.model.media.MediaListChangeListener;
 import morrigan.transcode.Transcode;
 import morrigan.transcode.TranscodeContext;
 import morrigan.transcode.TranscodeProfile;
@@ -215,7 +216,9 @@ public abstract class AbstractPlayer implements Player {
 		final PlayItem old = this.currentItem.getAndSet(item);
 		if (!Objects.equals(old, item)) {
 			this.currentItemDurationSeconds.set(-1);
+			if (old != null && old.isReady() && old.hasList()) old.getList().removeChangeEventListener(this.listChangeListener);
 		}
+		if (item != null && item.isReady() && item.hasList()) item.getList().addChangeEventListener(this.listChangeListener);
 		getListeners().currentItemChanged(item);
 		return old;
 	}
@@ -247,6 +250,18 @@ public abstract class AbstractPlayer implements Player {
 
 		return getCurrentTrackDurationFromRendererSeconds();
 	}
+
+	private final MediaListChangeListener listChangeListener = new MediaListChangeListener.Blank() {
+		@Override
+		public void mediaItemsUpdated(final MediaItem... items) {
+			final PlayItem playItem = getCurrentItem();
+			if (playItem == null || !playItem.isReady() || !playItem.hasItem()) return;
+
+			for (final MediaItem item : items) {
+				if (playItem.getItem().sameItemAs(item)) AbstractPlayer.this.listeners.currentItemChanged(playItem);
+			}
+		}
+	};
 
 	@Override
 	public PlayerQueue getQueue () {

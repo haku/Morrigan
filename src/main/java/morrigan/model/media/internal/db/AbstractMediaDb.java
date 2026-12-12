@@ -14,7 +14,6 @@ import java.util.logging.Logger;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 
-import morrigan.model.db.IDbItem;
 import morrigan.model.exceptions.MorriganException;
 import morrigan.model.media.DirtyState;
 import morrigan.model.media.DurationData;
@@ -511,28 +510,33 @@ public abstract class AbstractMediaDb extends AbstractMediaList implements Media
 		}
 
 		@Override
-		public void mediaItemTagAdded (final IDbItem item, final String tag, final MediaTagType type, final MediaTagClassification mtc) {
+		public void mediaItemTagAdded (final MediaItem item, final String tag, final MediaTagType type, final MediaTagClassification mtc) {
+			getChangeEventCaller().mediaItemsUpdated(item);
 			if (AbstractMediaDb.this.getConfig().getFilter() != null) { // TODO make more specific?
 				getChangeEventCaller().mediaItemsForceReadRequired((MediaItem[]) null); // TODO pass-through actual item?
 			}
 		}
 
 		@Override
-		public void mediaItemTagsMoved (final IDbItem from_item, final IDbItem to_item) {
+		public void mediaItemTagsMoved (final MediaItem from_item, final MediaItem to_item) {
+			getChangeEventCaller().mediaItemsUpdated(from_item);
+			getChangeEventCaller().mediaItemsUpdated(to_item);
 			if (AbstractMediaDb.this.getConfig().getFilter() != null) { // TODO make more specific?
 				getChangeEventCaller().mediaItemsForceReadRequired((MediaItem[]) null); // TODO pass-through actual item?
 			}
 		}
 
 		@Override
-		public void mediaItemTagRemoved (final MediaTag tag) {
+		public void mediaItemTagRemoved (final MediaItem item, final MediaTag tag) {
+			getChangeEventCaller().mediaItemsUpdated(item);
 			if (AbstractMediaDb.this.getConfig().getFilter() != null) { // TODO make more specific?
 				getChangeEventCaller().mediaItemsForceReadRequired((MediaItem[]) null); // TODO pass-through actual item?
 			}
 		}
 
 		@Override
-		public void mediaItemTagsCleared (final IDbItem item) {
+		public void mediaItemTagsCleared (final MediaItem item) {
+			getChangeEventCaller().mediaItemsUpdated(item);
 			if (AbstractMediaDb.this.getConfig().getFilter() != null) { // TODO make more specific?
 				getChangeEventCaller().mediaItemsForceReadRequired((MediaItem[]) null); // TODO pass-through actual item?
 			}
@@ -861,7 +865,7 @@ public abstract class AbstractMediaDb extends AbstractMediaList implements Media
 	}
 
 	@Override
-	public boolean hasTagsIncludingDeleted (final IDbItem item) throws MorriganException {
+	public boolean hasTagsIncludingDeleted (final MediaItem item) throws MorriganException {
 		try {
 			return this.dbLayer.hasTagsIncludingDeleted(item);
 		}
@@ -871,7 +875,7 @@ public abstract class AbstractMediaDb extends AbstractMediaList implements Media
 	}
 
 	@Override
-	public boolean hasTag (final IDbItem item, final String tag, final MediaTagType type, final MediaTagClassification mtc) throws MorriganException {
+	public boolean hasTag (final MediaItem item, final String tag, final MediaTagType type, final MediaTagClassification mtc) throws MorriganException {
 		try {
 			return this.dbLayer.hasTag(item, tag, type, mtc);
 		}
@@ -906,7 +910,7 @@ public abstract class AbstractMediaDb extends AbstractMediaList implements Media
 	}
 
 	@Override
-	public void addTag (final IDbItem item, final String tag, final MediaTagType type, final String mtc) throws MorriganException {
+	public void addTag (final MediaItem item, final String tag, final MediaTagType type, final String mtc) throws MorriganException {
 		try {
 			this.dbLayer.addTag(item, tag, type, mtc);
 		}
@@ -916,7 +920,7 @@ public abstract class AbstractMediaDb extends AbstractMediaList implements Media
 	}
 
 	@Override
-	public void addTag (final IDbItem item, final String tag, final MediaTagType type, final String mtc, final Date modified, final boolean deleted) throws MorriganException {
+	public void addTag (final MediaItem item, final String tag, final MediaTagType type, final String mtc, final Date modified, final boolean deleted) throws MorriganException {
 		try {
 			this.dbLayer.addTag(item, tag, type, mtc, modified, deleted);
 		}
@@ -926,7 +930,7 @@ public abstract class AbstractMediaDb extends AbstractMediaList implements Media
 	}
 
 	@Override
-	public void moveTags (final IDbItem from_item, final IDbItem to_item) throws MorriganException {
+	public void moveTags (final MediaItem from_item, final MediaItem to_item) throws MorriganException {
 		try {
 			this.dbLayer.moveTags(from_item, to_item);
 		}
@@ -938,7 +942,7 @@ public abstract class AbstractMediaDb extends AbstractMediaList implements Media
 	@Override
 	public void removeTag (final MediaItem item, final MediaTag mt) throws MorriganException {
 		try {
-			this.dbLayer.removeTag(mt);
+			this.dbLayer.removeTag(item, mt);
 		}
 		catch (DbException e) {
 			throw new MorriganException(e);
@@ -946,7 +950,7 @@ public abstract class AbstractMediaDb extends AbstractMediaList implements Media
 	}
 
 	@Override
-	public void clearTags (final IDbItem item) throws MorriganException {
+	public void clearTags (final MediaItem item) throws MorriganException {
 		try {
 			this.dbLayer.clearTags(item);
 		}
@@ -1009,7 +1013,7 @@ public abstract class AbstractMediaDb extends AbstractMediaList implements Media
 	}
 
 	@Override
-	public void addToAlbum (final MediaAlbum album, final IDbItem item) throws MorriganException {
+	public void addToAlbum (final MediaAlbum album, final MediaItem item) throws MorriganException {
 		try {
 			this.dbLayer.addToAlbum(album, item);
 		}
@@ -1019,7 +1023,7 @@ public abstract class AbstractMediaDb extends AbstractMediaList implements Media
 	}
 
 	@Override
-	public void removeFromAlbum (final MediaAlbum album, final IDbItem item) throws MorriganException {
+	public void removeFromAlbum (final MediaAlbum album, final MediaItem item) throws MorriganException {
 		try {
 			this.dbLayer.removeFromAlbum(album, item);
 		}
@@ -1029,7 +1033,7 @@ public abstract class AbstractMediaDb extends AbstractMediaList implements Media
 	}
 
 	@Override
-	public int removeFromAllAlbums (final IDbItem item) throws MorriganException {
+	public int removeFromAllAlbums (final MediaItem item) throws MorriganException {
 		try {
 			return this.dbLayer.removeFromAllAlbums(item);
 		}

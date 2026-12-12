@@ -27,6 +27,15 @@ public class RpcMediaItem extends EphemeralItem {
 		this.tags = tags;
 	}
 
+	@Override
+	public boolean sameItemAs(morrigan.model.media.MediaItem other) {
+		if (other == null) return false;
+		if (this == other) return true;
+		if (!(other instanceof RpcMediaItem)) return false;
+		final RpcMediaItem that = (RpcMediaItem) other;
+		return Objects.equals(this.rpcItem.getId(), that.rpcItem.getId());
+	}
+
 	public MediaItem getRpcItem() {
 		return this.rpcItem;
 	}

@@ -33,15 +33,15 @@ public interface MediaStorageLayer extends IGenericDbLayer {
 	MediaTagClassification getTagClassification (String classificationName) throws DbException;
 	List<TagAndCount> getTopTags (int countLimit) throws DbException;
 	List<TagAndCount> tagSearch (String query, MatchMode mode, int resLimit) throws DbException;
-	boolean hasTagsIncludingDeleted (IDbItem item) throws DbException;
-	boolean hasTag (IDbItem item, String tag, MediaTagType type, MediaTagClassification mtc) throws DbException;
-	List<MediaTag> getTags (IDbItem item, boolean includeDelete) throws DbException;
-	boolean addTag (IDbItem item, String tag) throws DbException;
-	boolean addTag (IDbItem item, String tag, MediaTagType type, String mtc) throws DbException;
-	boolean addTag (IDbItem item, String tag, MediaTagType type, String mtc, Date modified, boolean deleted) throws DbException;
-	void moveTags (IDbItem fromItem, IDbItem toItem) throws DbException;
-	void removeTag (MediaTag tag) throws DbException;
-	void clearTags (IDbItem item) throws DbException;
+	boolean hasTagsIncludingDeleted (MediaItem item) throws DbException;
+	boolean hasTag (MediaItem item, String tag, MediaTagType type, MediaTagClassification mtc) throws DbException;
+	List<MediaTag> getTags (MediaItem item, boolean includeDelete) throws DbException;
+	boolean addTag (MediaItem item, String tag) throws DbException;
+	boolean addTag (MediaItem item, String tag, MediaTagType type, String mtc) throws DbException;
+	boolean addTag (MediaItem item, String tag, MediaTagType type, String mtc, Date modified, boolean deleted) throws DbException;
+	void moveTags (MediaItem fromItem, MediaItem toItem) throws DbException;
+	void removeTag (MediaItem item, MediaTag tag) throws DbException;
+	void clearTags (MediaItem item) throws DbException;
 
 	/**
 	 * Returns existing album if it already exists.
@@ -58,12 +58,12 @@ public interface MediaStorageLayer extends IGenericDbLayer {
 	/**
 	 * Will have no effect if already in album.
 	 */
-	void addToAlbum (MediaAlbum album, IDbItem item) throws DbException;
-	void removeFromAlbum (MediaAlbum album, IDbItem item) throws DbException;
+	void addToAlbum (MediaAlbum album, MediaItem item) throws DbException;
+	void removeFromAlbum (MediaAlbum album, MediaItem item) throws DbException;
 	/**
 	 * Returns number of items removed.
 	 */
-	int removeFromAllAlbums (IDbItem item) throws DbException;
+	int removeFromAllAlbums (MediaItem item) throws DbException;
 
 	List<IDbColumn> getMediaTblColumns ();
 

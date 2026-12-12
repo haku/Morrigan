@@ -14,7 +14,14 @@ import morrigan.model.exceptions.MorriganException;
 
 
 public interface MediaItem extends AbstractItem, IDbItem {
-//	- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+
+	/**
+	 * Does this represent the same media file or similar?
+	 * Even if details like tags etc are different.
+	 */
+	default boolean sameItemAs(MediaItem other) {
+		return equals(other);
+	}
 
 	/**
 	 * File size in bytes.
