@@ -212,6 +212,7 @@ public class PlayerControlBridgeAVTransportService extends AbstractAVTransportSe
 			break;
 		case LOADING:
 		case PLAYING:
+			actions.add(TransportAction.Play);  // might fix HA weirdness?
 			actions.add(TransportAction.Pause);
 			actions.add(TransportAction.Stop);
 			actions.add(TransportAction.Seek);
