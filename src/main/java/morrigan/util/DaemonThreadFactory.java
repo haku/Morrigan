@@ -37,10 +37,11 @@ public class DaemonThreadFactory implements ThreadFactory {
 
 		@Override
 		public void uncaughtException (final Thread t, final Throwable e) {
-			if (e .getCause() instanceof java.util.concurrent.RejectedExecutionException
-					&& e.getMessage().contains("Shutting down")) return;
+			final Throwable cause = e.getCause();
+			if (cause != null
+					&& cause instanceof java.util.concurrent.RejectedExecutionException
+					&& cause.getMessage().contains("Shutting down")) return;
 
-			//e.printStackTrace(System.err);
 			LOG.error("Uncaught exception in thread: " + t, e);
 		}
 
